@@ -106,6 +106,10 @@ background-image:radial-gradient(circle at 12% 22%,#fff 0 1.5px,transparent 2px)
 /* teacher */
 .top{background:var(--board);color:var(--chalk);padding:10px max(4vw,14px);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .top .logo{font-size:30px}
+.top .nav{flex-basis:100%;flex-wrap:nowrap;overflow-x:auto;margin:0 -6px}.top .nav button{white-space:nowrap;min-height:40px;padding:8px 14px}
+footer .skins button{border-color:var(--line)}
+.row>h1.grow{flex:1 1 280px}
+@media(max-width:600px){.top{gap:8px 10px;padding:8px 14px}.top .logo{font-size:24px}.top .school{font-size:12px}.top .school .bell{width:22px;height:22px}.who2{display:none}.top .school span:not(.bell){max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row>h1.grow{font-size:30px!important}}
 .nav{display:flex;gap:6px;flex-wrap:wrap}
 .nav button{background:transparent;color:var(--chalk);font-weight:800}
 .nav button.on{background:rgba(255,255,255,.16)}
@@ -497,9 +501,10 @@ function confetti(cv){ if(matchMedia('(prefers-reduced-motion: reduce)').matches
 function shell(active, inner){
   const isAdmin = S.user.role==='admin';
   app.innerHTML = `<header class="top"><div class="logo">Quiz<b>Beat</b></div><span class="school"><span class="bell" aria-hidden="true"><svg viewBox="0 0 24 24" width="70%" height="70%"><path d="M12 3c-.8 0-1.4.6-1.4 1.4v.5C7.9 5.5 6 7.9 6 10.7V15l-1.6 2.2c-.3.5 0 1.1.6 1.1h14c.6 0 .9-.6.6-1.1L18 15v-4.3c0-2.8-1.9-5.2-4.6-5.8v-.5C13.4 3.6 12.8 3 12 3zm-2 16.3a2 2 0 0 0 4 0z" fill="#c62828"/></svg></span><span>SJKC Yeong Seng 养成华小</span></span>
+    <span class="grow"></span><span class="small who2">${esc(S.user.display_name)}</span><button class="sm ghost" id="out" style="color:var(--chalk);border-color:rgba(255,255,255,.45)">Log out</button>
     <nav class="nav"><button data-v="quizzes" class="${active==='quizzes'?'on':''}">Quizzes</button><button data-v="people" class="${active==='people'?'on':''}">${isAdmin?'Teachers & students':'Students'}</button><button data-v="play">Play as student</button></nav>
-    <span class="grow"></span>${skinPicker()}<span class="small">${esc(S.user.display_name)} · ${isAdmin?'Admin':'Teacher'}</span><button class="sm ghost" id="out" style="color:var(--chalk);border-color:rgba(255,255,255,.45)">Log out</button></header>
-    <main class="main" id="main">${inner}</main>`;
+</header>
+    <main class="main" id="main">${inner}</main><footer class="main row small muted" style="padding-top:0">Theme ${skinPicker()}</footer>`;
   app.querySelectorAll('.nav [data-v]').forEach(b=>b.onclick=()=>route(b.dataset.v)); $('#out').onclick=logout;
 }
 async function viewQuizzes(){
@@ -681,6 +686,8 @@ async function viewPeople(){
 window.addEventListener('hashchange',()=>{ if(!S.user) route(); });
 boot();
 }
+
+new MutationObserver(()=>{document.querySelectorAll('table.stack').forEach(t=>{const h=[...t.querySelectorAll('thead th')].map(x=>x.textContent.trim());t.querySelectorAll('tbody tr').forEach(r=>[...r.children].forEach((c,i)=>{if(!c.hasAttribute('data-l'))c.setAttribute('data-l',h[i]||'')}))})}).observe(document.documentElement,{childList:true,subtree:true});
 </script>
 </body>
 </html>
