@@ -97,6 +97,9 @@ background-image:radial-gradient(circle at 12% 22%,#fff 0 1.5px,transparent 2px)
 .qclock{display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:center;gap:4px 10px;margin:12px 0 0;background:rgba(0,0,0,.2);border-radius:14px;padding:8px 14px;font-weight:800}
 .qclock b{font-family:"Baloo 2";font-size:24px;font-variant-numeric:tabular-nums}.qclock i{grid-column:1/-1;height:6px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}
 .qclock em{display:block;height:100%;background:#fff;transition:width .5s linear}.qclock.low b{color:#ffd400}.qclock.low em{background:#ffd400}
+.qtext .pic{font-size:clamp(70px,16vw,120px);line-height:1.1;margin-bottom:6px;font-family:"Baloo 2","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.qtext .qt{white-space:pre-line}.ipic{font-size:1.3em}
+.datebox{min-height:54px;display:flex;align-items:center;padding:0 14px;border-radius:10px;background:var(--line);font-size:20px;font-weight:800}
 .qcard{background:#fff;color:#1c1f2e;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:8px}
 .qcard h3{font-size:24px}
 .confetti{position:absolute;inset:0;pointer-events:none}
@@ -154,6 +157,8 @@ const SHAPES = [
   '<svg viewBox="0 0 40 40"><path d="M20 5 36 34H4z" fill="#fff"/></svg>',
   '<svg viewBox="0 0 40 40"><rect x="6" y="6" width="28" height="28" rx="3" fill="#1b1b1b"/></svg>',
   '<svg viewBox="0 0 40 40"><path d="M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#fff"/></svg>'];
+const splitPic = t => { const m=String(t||'').match(/^([^|\n]{1,12})\|([\s\S]*)$/); return m?{pic:m[1].trim(),text:m[2].trim()}:{pic:'',text:String(t||'')}; };
+const qLabel = t => { const p=splitPic(t); return (p.pic?`<span class="ipic">${esc(p.pic)}</span> `:'')+esc(p.text).replace(/\n+/g,' '); };
 const COLORS = ['var(--c0)','var(--c1)','var(--c2)','var(--c3)'];
 let toastT;
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.remove('hide'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.add('hide'),3200); }
@@ -172,26 +177,21 @@ async function remote(name, args){
 // ===================== Backend: demo (this browser only) =====================
 const L = (() => {
   let db;
-  const save = () => store.set('qb_demo4', JSON.stringify(db));
+  const save = () => store.set('qb_demo5', JSON.stringify(db));
   const err = m => { const e=new Error(m); throw e; };
   function seed(){
     const now = Date.now();
-    const U = (username, display_name, role, class_name, pin) => ({id:uid(), username, display_name, role, class_name, pin, active:true});
-    const users = [U('admin','School Admin','admin',null,'admin123'),U('teacher','Teacher Lim','teacher',null,'teach123'),U('teacher2','Teacher Siti','teacher',null,'teach123'),
-      U('amy','Amy','student','2A','1111'),U('ben','Ben','student','2A','2222'),U('chloe','Chloe','student','2A','3333'),U('daniel','Daniel','student','2A','4444'),U('emma','Emma','student','2B','5555')];
+    const U = (username, display_name, role, class_name, pin, active=true) => ({id:uid(), username, display_name, role, class_name, pin, active});
+    const users = [U('admin','School Admin','admin',null,'admin123'),U('tan','Teacher Tan','teacher',null,'tan123'),U('teacher','Teacher Lim','teacher',null,'teach123',false),
+      U('g.demo1','Lim Wei Jie','student','2A','x'),U('g.demo2','Nur Aisyah binti Ahmad','student','2A','x'),U('g.demo3','Kavin a/l Raj','student','2B','x')];
     const qid = uid();
-    const Q = (text, choices, correct, time_limit=20, points=1000) => ({id:uid(), quiz_id:qid, text, choices, correct, time_limit, points});
-    const questions = [Q('Aiman ___ to school by bus every day.',['go','goes','going','gone'],1),Q('Which word is a noun?',['happy','durian','run','slowly'],1),
-      Q('What is the plural of "child"?',['childs','childes','children','childrens'],2),Q('Which word is spelled correctly?',['beautiful','beutiful','beautifull','beatiful'],0),
-      Q('Mei Ling ___ nasi lemak for breakfast yesterday.',['eat','eats','ate','eating'],2),Q('What is the opposite of "tall"?',['big','short','thin','long'],1,15),
-      Q('___ is your birthday? It is on 5 May.',['What','Who','When','Where'],2),Q('Which sentence is correct?',["She don't like rain.","She doesn't like rain.","She not like rain.","She doesn't likes rain."],1,25),
-      Q('Which word means the same as "glad"?',['angry','happy','tired','scared'],1,15),Q('Read: On Sports Day at SJKC Yeong Seng, Wei Jie ran very fast and won the 100-metre race. His classmates cheered loudly. What did Wei Jie win?',['the spelling contest','the 100-metre race','the drawing contest','the long jump'],1,30,2000)];
-    db = {users, sessions:{}, quizzes:[{id:qid, owner_id:users[1].id, title:'English Year 4: Grammar and Vocabulary', description:'10 questions for Year 4 pupils of SJKC Yeong Seng', class_name:'All', published:true, max_attempts:3, unlimited_tries:true, show_answers:true, quiz_minutes:30, updated_at:now}], questions, attempts:[], answers:[]};
-    // sample results from three students so the teacher view has something to show
-    [[users[4],[1,1,2,0,2,1,2,1,1,1],[5,7,4,6,9,3,5,8,4,14]],[users[5],[1,1,0,0,2,1,0,1,1,1],[8,12,6,5,14,7,6,15,5,20]],[users[6],[0,1,2,1,1,1,2,0,1,1],[11,9,3,10,12,4,9,10,6,18]]].forEach(([u,picks,secs],k)=>{
-      const a = {id:uid(), quiz_id:qid, student_id:u.id, started_at:now-86400000*(k+1), finished_at:now-86400000*(k+1)+180000, score:0, correct_count:0, total:10, streak:0};
+    const questions = [["🐍|_ lar\nPilih huruf vokal yang betul.", ["a", "u", "i", "o"], 1, 30], ["🐔|_ yam\nPilih huruf vokal yang betul.", ["a", "e", "o", "u"], 0, 30], ["🍊|_ ren\nPilih huruf vokal yang betul.", ["i", "a", "o", "e"], 2, 30], ["🍎|_ pal\nPilih huruf vokal yang betul.", ["e", "u", "a", "i"], 0, 30], ["🐟|_ kan\nPilih huruf vokal yang betul.", ["o", "i", "u", "a"], 1, 30], ["⚽|_ ola\nPilih huruf kecil yang betul.", ["d", "b", "p", "g"], 1, 30], ["⌚|_ am\nPilih huruf kecil yang betul.", ["g", "y", "j", "t"], 2, 30], ["🍞|_ oti\nPilih huruf kecil yang betul.", ["t", "n", "l", "r"], 3, 30], ["🧢|_ opi\nPilih huruf kecil yang betul.", ["t", "f", "l", "k"], 0, 30], ["R|Pilih huruf kecil bagi huruf besar R.", ["n", "r", "h", "t"], 1, 30], ["G|Pilih huruf kecil bagi huruf besar G.", ["q", "j", "g", "y"], 2, 30], ["N|Pilih huruf kecil bagi huruf besar N.", ["h", "m", "u", "n"], 3, 30], ["📚|bu _ _\nLengkapkan perkataan dengan suku kata yang betul.", ["ku", "li", "su", "ma"], 0, 30], ["🥄|_ _ du\nLengkapkan perkataan dengan suku kata yang betul.", ["li", "su", "ku", "bu"], 1, 30], ["5️⃣|_ _ ma\nLengkapkan perkataan dengan suku kata yang betul.", ["su", "ku", "li", "du"], 2, 30], ["🔥|Pilih perkataan yang betul.", ["dadu", "api", "kereta", "ubi"], 1, 30], ["🎲|Pilih perkataan yang betul.", ["dadu", "batu", "api", "kereta"], 0, 30], ["🚗|Pilih perkataan yang betul.", ["kerusi", "api", "dadu", "kereta"], 3, 30], ["🎒|Pilih perkataan yang betul.", ["pintu", "beg", "cawan", "cincin"], 1, 30], ["☕|Pilih perkataan yang betul.", ["cincin", "cawan", "beg", "pintu"], 1, 30], ["🚪|Pilih perkataan yang betul.", ["pintu", "beg", "cincin", "cawan"], 0, 30], ["💍|Pilih perkataan yang betul.", ["cawan", "pintu", "cincin", "beg"], 2, 30], ["🧠|o _ _ _\nLengkapkan suku kata berdasarkan gambar.", ["tak", "kal", "ris", "sut"], 0, 30], ["👞|ka _ _ _\nLengkapkan suku kata berdasarkan gambar.", ["ris", "sut", "tak", "kal"], 1, 30], ["🚲|ba - si - _ _ _\nLengkapkan suku kata berdasarkan gambar.", ["ris", "tak", "kal", "sut"], 2, 30], ["📏|pem - ba - _ _ _\nLengkapkan suku kata berdasarkan gambar.", ["kal", "sut", "tak", "ris"], 3, 30], ["🗑️|Pilih perkataan yang betul.", ["tong", "gong", "wang"], 0, 30], ["💵|Pilih perkataan yang betul.", ["gong", "wang", "tong"], 1, 30], ["🦐|Pilih perkataan yang betul.", ["udang", "pisang", "bintang", "kentang"], 0, 30], ["🍌|Pilih perkataan yang betul.", ["mangkuk", "pisang", "bangku", "udang"], 1, 30], ["🥣|Pilih perkataan yang betul.", ["bintang", "kentang", "mangkuk", "bangku"], 2, 30], ["⭐|Pilih perkataan yang betul.", ["bangku", "kentang", "pisang", "bintang"], 3, 30], ["🥔|Pilih perkataan yang betul.", ["kentang", "bintang", "udang", "mangkuk"], 0, 30], ["🐊|Pilih perkataan yang betul.", ["radio", "buaya", "paip"], 1, 30], ["📻|Pilih perkataan yang betul.", ["buaya", "paip", "radio"], 2, 30], ["🚰|Pilih perkataan yang betul.", ["paip", "radio", "buaya"], 0, 30], ["🛒|Pilih perkataan yang betul.", ["pelangi", "troli", "khemah", "penyu"], 1, 30], ["⛺|Pilih perkataan yang betul.", ["khemah", "penyu", "troli", "pelangi"], 0, 30], ["🐢|Pilih perkataan yang betul.", ["troli", "pelangi", "khemah", "penyu"], 3, 30], ["🌈|Pilih perkataan yang betul.", ["penyu", "pelangi", "troli", "khemah"], 1, 30], ["📖|Pilih ayat yang betul.", ["Buku Ravi cerita baca.", "Ravi baca buku cerita.", "Cerita baca Ravi buku.", "Baca buku Ravi cerita."], 1, 30], ["👟|Pilih ayat yang betul.", ["Ini kasut merah sukan warna.", "Warna merah ini kasut sukan.", "Kasut sukan ini warna merah.", "Sukan kasut warna ini merah."], 2, 30], ["🪴|Pilih ayat yang betul berdasarkan gambar.", ["Ini pasu bunga.", "Ini kasut.", "Ini bola.", "Ini kereta."], 0, 30], ["✏️|Pilih ayat yang betul berdasarkan gambar.", ["Ini pemadam.", "Ini buku.", "Ini pensel.", "Ini beg."], 2, 30], ["👔|Baca petikan:\nIni kemeja. Ini kemeja baharu. Kemeja baharu warna biru. Bapa beli kemeja. Bapa beli kemeja di kota.\n\nIni apa?", ["kasut", "kemeja", "topi", "seluar"], 1, 45], ["👔|Baca petikan:\nIni kemeja. Ini kemeja baharu. Kemeja baharu warna biru. Bapa beli kemeja. Bapa beli kemeja di kota.\n\nKemeja baharu warna apa?", ["merah", "hijau", "biru", "kuning"], 2, 45], ["👔|Baca petikan:\nIni kemeja. Ini kemeja baharu. Kemeja baharu warna biru. Bapa beli kemeja. Bapa beli kemeja di kota.\n\nSiapa beli kemeja ini?", ["ibu", "kakak", "bapa", "abang"], 2, 45], ["👔|Baca petikan:\nIni kemeja. Ini kemeja baharu. Kemeja baharu warna biru. Bapa beli kemeja. Bapa beli kemeja di kota.\n\nDi mana bapa beli kemeja?", ["di kampung", "di sekolah", "di pasar", "di kota"], 3, 45]].map(([text,choices,correct,time_limit])=>({id:uid(), quiz_id:qid, text, choices, correct, time_limit, points:1000}));
+    db = {users, sessions:{}, quizzes:[{id:qid, owner_id:users[1].id, title:"Bahasa Melayu Tahap 1: Saringan Pemulihan", description:"48 soalan bergambar: huruf, suku kata, perkataan, ayat dan pemahaman", class_name:'All', published:true, max_attempts:3, unlimited_tries:true, show_answers:true, quiz_minutes:30, updated_at:now}], questions, attempts:[], answers:[]};
+    // sample results from three pupils so the teacher view has something to show
+    [[users[3],0.9,1],[users[4],0.75,2],[users[5],0.6,3]].forEach(([u,acc,k])=>{
+      const a = {id:uid(), quiz_id:qid, student_id:u.id, started_at:now-86400000*k, finished_at:now-86400000*k+(14+k*3)*60000, score:0, correct_count:0, total:questions.length, streak:0};
       db.attempts.push(a);
-      questions.forEach((q,i)=>{ const r = score(a,q,picks[i],secs[i]*1000); db.answers.push({id:uid(), attempt_id:a.id, question_id:q.id, choice:picks[i], is_correct:r.ok, time_ms:secs[i]*1000, points:r.pts}); });
+      questions.forEach((q,i)=>{ const ok=((i*7+k*3)%100)/100<acc; const pick=ok?q.correct:(q.correct+1)%q.choices.length; const t=(6+((i*5+k)%14))*1000; const r=score(a,q,pick,t); db.answers.push({id:uid(), attempt_id:a.id, question_id:q.id, choice:pick, is_correct:r.ok, time_ms:t, points:r.pts}); });
     });
     save();
   }
@@ -201,7 +201,7 @@ const L = (() => {
     if(ok){ a.streak++; pts = Math.round(q.points*(0.5+0.5*(1-t/(q.time_limit*1000)))); if(q.points>0) bonus = Math.min(a.streak-1,5)*100; pts+=bonus; } else a.streak=0;
     a.score += pts; a.correct_count += ok?1:0; return {ok, pts, bonus, t};
   }
-  try{ db = JSON.parse(store.get('qb_demo4')) }catch(e){}
+  try{ db = JSON.parse(store.get('qb_demo5')) }catch(e){}
   if(!db || !db.users) seed();
   const uj = u => ({id:u.id, username:u.username, display_name:u.display_name, role:u.role, class_name:u.class_name});
   function me(token, roles){ const id = db.sessions[token]; const u = db.users.find(x=>x.id===id && x.active); if(!u) err('Please log in again'); if(roles && !roles.includes(u.role)) err('Not allowed for your role'); return u; }
@@ -211,6 +211,11 @@ const L = (() => {
   const F = {
     qb_login({p_username,p_pin}){ const u = db.users.find(x=>x.username===String(p_username).trim().toLowerCase() && x.active); if(!u || u.pin!==p_pin) err('Wrong username or PIN'); const t=uid(); db.sessions[t]=u.id; save(); return {token:t, user:uj(u)}; },
     qb_me({p_token}){ return uj(me(p_token)); },
+    qb_guest_join({p_name,p_class}){ const n=String(p_name||'').trim().replace(/\s+/g,' '), c=String(p_class||'').trim().replace(/\s+/g,' ').toUpperCase();
+      if(n.length<2||n.length>80) err('Please type your full name'); if(!c||c.length>20) err('Please type your class');
+      let u=db.users.find(x=>x.role==='student'&&x.active&&x.username.startsWith('g.')&&x.display_name.toLowerCase()===n.toLowerCase()&&x.class_name===c);
+      if(!u){ u={id:uid(), username:'g.'+uid().replace(/-/g,'').slice(0,12), display_name:n, role:'student', class_name:c, pin:uid(), active:true}; db.users.push(u); }
+      const t=uid(); db.sessions[t]=u.id; save(); return {token:t, user:uj(u)}; },
     qb_logout({p_token}){ delete db.sessions[p_token]; save(); },
     qb_create_user({p_token,p_username,p_display,p_role,p_class,p_pin}){ const u=me(p_token,['admin','teacher']);
       if(u.role==='teacher' && p_role!=='student') err('Teachers can only add students');
@@ -241,7 +246,7 @@ const L = (() => {
         attempts: atts.map(({a,s})=>({id:a.id, student:s.display_name, username:s.username, class_name:s.class_name, score:a.score, correct:a.correct_count, total:a.total, started_at:new Date(a.started_at).toISOString(), finished_at:a.finished_at?new Date(a.finished_at).toISOString():null, seconds:Math.round(((a.finished_at||Date.now())-a.started_at)/1000)})).sort((x,y)=>y.score-x.score),
         questions: qs(p_quiz).map(x=>{ const an=db.answers.filter(n=>n.question_id===x.id&&aids.has(n.attempt_id)); return {id:x.id,text:x.text,choices:x.choices,correct:x.correct,answered:an.length,right:an.filter(n=>n.is_correct).length,picks:x.choices.map((c,i)=>an.filter(n=>n.choice===i).length),avg_ms:an.length?Math.round(an.reduce((s,n)=>s+n.time_ms,0)/an.length):null}; }),
         not_started: db.users.filter(s=>s.role==='student'&&s.active&&(q.class_name==='All'||s.class_name===q.class_name)&&!db.attempts.some(a=>a.quiz_id===p_quiz&&a.student_id===s.id&&a.finished_at)).map(s=>s.display_name).sort() }; },
-    qb_student_quizzes({p_token}){ const u=me(p_token); return db.quizzes.filter(q=>q.published&&(q.class_name==='All'||q.class_name===u.class_name||u.role!=='student')).map(q=>{ const mine=db.attempts.filter(a=>a.quiz_id===q.id&&a.student_id===u.id); const f=mine.filter(a=>a.finished_at);
+    qb_student_quizzes({p_token}){ const u=me(p_token); return db.quizzes.filter(q=>q.published&&db.users.find(x=>x.id===q.owner_id)?.active&&(q.class_name==='All'||q.class_name===u.class_name||u.role!=='student')).map(q=>{ const mine=db.attempts.filter(a=>a.quiz_id===q.id&&a.student_id===u.id); const f=mine.filter(a=>a.finished_at);
       return {id:q.id,title:q.title,description:q.description,teacher:db.users.find(x=>x.id===q.owner_id)?.display_name,max_attempts:q.max_attempts,unlimited_tries:!!q.unlimited_tries,in_progress:mine.some(a=>!a.finished_at&&(!q.quiz_minutes||Date.now()<a.started_at+q.quiz_minutes*60000)),quiz_minutes:q.quiz_minutes||0,question_count:qs(q.id).length,attempts_used:mine.length,best_score:f.length?Math.max(...f.map(a=>a.score)):null}; }); },
     qb_start_attempt({p_token,p_quiz}){ const u=me(p_token); const q=db.quizzes.find(x=>x.id===p_quiz&&x.published); if(!q) err('Quiz not available');
       if(u.role==='student'&&q.class_name!=='All'&&q.class_name!==u.class_name) err('This quiz is not for your class');
@@ -311,7 +316,7 @@ function route(v){ if(v) S.view=v; Snd.stop(); clearInterval(S.timerI); clearInt
   if(S.user.role==='student') return viewHome();
   if(!S.view || S.view==='home') S.view='quizzes';
   return ({quizzes:viewQuizzes, people:viewPeople, play:viewHome})[S.view]?.() ?? viewQuizzes(); }
-async function logout(){ try{ await api('qb_logout'); }catch(e){} S.token=null; S.user=null; store.set('qb_token',null); route(); }
+async function logout(){ try{ await api('qb_logout'); }catch(e){} S.token=null; S.user=null; S.guest=false; store.set('qb_token',null); route(); }
 const muteBtn = () => `<button class="ghost sm" data-act="mute" aria-label="Music on or off" style="color:inherit;border-color:rgba(255,255,255,.45)">${Snd.on?'Music on':'Music off'}</button>`;
 ['click','touchend','keydown','pointerup'].forEach(ev=>document.addEventListener(ev,()=>Snd.unlock(),{capture:true,passive:true}));
 const SKINS=[['yeongseng','Yeong Seng red and yellow','#ffd400','#d32f2f'],['ocean','Ocean','#3b8cff','#123a8a'],['sunset','Sunset','#ff8a5b','#a5283b'],['candy','Candy','#ff8acb','#9b2a78'],['galaxy','Galaxy','#7a5cff','#22145e'],['sunny','Sunny','#ffc93d','#d0541b'],['midnight','Midnight','#3a4258','#12141c']];
@@ -330,7 +335,7 @@ function testSound(){ Snd.unlock(); if(!Snd.on){ Snd.toggle(); document.querySel
 document.addEventListener('click', e=>{ const b=e.target.closest('[data-act=mute]'); if(b){ const on=Snd.toggle(); document.querySelectorAll('[data-act=mute]').forEach(x=>x.textContent=on?'Music on':'Music off'); } });
 
 // ===================== Login =====================
-const DEMO = [['teacher','teach123','Teacher Lim','teacher'],['teacher2','teach123','Teacher Siti','teacher'],['admin','admin123','School Admin','admin'],['amy','1111','Amy, class 2A','student'],['ben','2222','Ben, class 2A','student'],['emma','5555','Emma, class 2B','student']];
+const DEMO = [['tan','tan123','Teacher Tan','teacher'],['admin','admin123','School Admin','admin']];
 const SCHOOL = `<span class="school"><span class="bell" aria-hidden="true"><svg viewBox="0 0 24 24" width="70%" height="70%"><path d="M12 3c-.8 0-1.4.6-1.4 1.4v.5C7.9 5.5 6 7.9 6 10.7V15l-1.6 2.2c-.3.5 0 1.1.6 1.1h14c.6 0 .9-.6.6-1.1L18 15v-4.3c0-2.8-1.9-5.2-4.6-5.8v-.5C13.4 3.6 12.8 3 12 3zm-2 16.3a2 2 0 0 0 4 0z" fill="#c62828"/></svg></span><span>SJKC Yeong Seng 养成华小<br><span style="font-weight:600;opacity:.85;font-size:13px">Jendarata, Perak</span></span></span>`;
 const DEMO_BTNS = (who) => DEMO.filter(d=>who==='student'?d[3]==='student':d[3]!=='student').map(d=>`<button type="button" data-u="${d[0]}" data-p="${d[1]}"><b>${esc(d[2])}</b><br><span style="opacity:.75">${d[0]} · ${d[1]}</span></button>`).join('');
 function bindLogin(){
@@ -358,20 +363,27 @@ function viewLogin(){
   </div></div>`;
   bindLogin();
 }
+const todayStr = () => new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
 function viewStudentLogin(){
   app.innerHTML = `<div class="stage"><div class="wrap" style="max-width:560px">
     <div class="row"><button class="ghost sm" data-go="" style="color:inherit;border-color:rgba(255,255,255,.45)">← Back</button><span class="grow"></span>${muteBtn()}</div>
     <div style="text-align:center;margin:18px 0 18px"><span class="shapes" style="justify-content:center" aria-hidden="true">${SHAPES.map((x,i)=>`<i style="background:${COLORS[i]};border-radius:${['50%','4px','2px','6px'][i]}"></i>`).join('')}</span>
-      <h1 style="font-size:clamp(36px,8vw,52px);margin-top:12px">Student login</h1><p style="margin:6px 0 0;font-size:18px">学生登录 · Log masuk murid</p></div>
-    <form class="card" id="lf" autocomplete="off">
-      <label for="lu">Your username</label><input id="lu" autocapitalize="none" spellcheck="false" required style="font-size:20px;min-height:54px">
-      <div style="height:12px"></div><label for="lp">Your PIN</label><input id="lp" type="password" inputmode="numeric" required style="font-size:20px;min-height:54px">
-      <p class="err" id="le"></p><button class="acc" style="width:100%;min-height:56px;font-size:20px">Let's play!</button>
-      <p class="small muted" style="margin:12px 0 0">Your teacher gives you your username and PIN.</p></form>
-    <p class="small" style="margin:24px 0 8px;font-weight:800;text-align:center">Try a demo student</p>
-    <div class="demo">${DEMO_BTNS('student')}</div>
+      <h1 style="font-size:clamp(34px,8vw,50px);margin-top:12px">Who's playing?</h1><p style="margin:6px 0 0;font-size:18px">Siapa nama awak? · 你叫什么名字？</p></div>
+    <form class="card" id="gf" autocomplete="off">
+      <label for="gn">Full name · Nama penuh</label><input id="gn" required autocomplete="off" placeholder="e.g. Lim Wei Jie" style="font-size:20px;min-height:54px">
+      <div style="height:12px"></div><label for="gc">Class · Kelas</label><input id="gc" required autocomplete="off" placeholder="2A" style="font-size:20px;min-height:54px;text-transform:uppercase">
+      <div style="height:12px"></div><label>Date · Tarikh</label><div class="datebox">${esc(todayStr())}</div>
+      <p class="err" id="ge"></p><button class="acc" style="width:100%;min-height:56px;font-size:20px">Start · Mula!</button></form>
+    <details style="margin-top:22px;text-align:center"><summary class="small" style="cursor:pointer;font-weight:800">I have a username and PIN</summary>
+      <form class="card" id="lf" autocomplete="off" style="text-align:left;margin-top:10px">
+      <label for="lu">Username</label><input id="lu" autocapitalize="none" spellcheck="false" required>
+      <div style="height:10px"></div><label for="lp">PIN</label><input id="lp" type="password" inputmode="numeric" required>
+      <p class="err" id="le"></p><button class="pri" style="width:100%">Log in</button></form></details>
   </div></div>`;
   bindLogin();
+  $('#gf').onsubmit = async e=>{ e.preventDefault(); Snd.unlock(); $('#ge').textContent='';
+    try{ const r = await api('qb_guest_join',{p_name:$('#gn').value,p_class:$('#gc').value}); S.token=r.token; S.user=r.user; S.guest=true; S.view=''; route(); }
+    catch(x){ $('#ge').textContent = x.message; } };
 }
 function viewTeacherLogin(){
   app.innerHTML = `<header class="top"><div class="logo">Quiz<b>Beat</b></div>${SCHOOL}<span class="grow"></span><button class="sm ghost" data-go="" style="color:var(--chalk);border-color:rgba(255,255,255,.45)">← Back</button></header>
@@ -393,9 +405,9 @@ async function viewHome(){
   app.innerHTML = `<div class="stage"><div class="wrap">
     <div class="hud"><div class="logo" style="font-size:36px">Quiz<b>Beat</b></div><div class="row">${skinPicker()}${muteBtn()}
     ${teacher?'<button class="ghost sm" id="back" style="color:inherit;border-color:rgba(255,255,255,.45)">Back to dashboard</button>':''}
-    <button class="ghost sm" id="out" style="color:inherit;border-color:rgba(255,255,255,.45)">Log out</button></div></div>
+    <button class="ghost sm" id="out" style="color:inherit;border-color:rgba(255,255,255,.45)">${S.guest?'Not me · Bukan saya':'Log out'}</button></div></div>
     <div style="margin-top:18px"><span class="school"><span class="bell" aria-hidden="true"><svg viewBox="0 0 24 24" width="70%" height="70%"><path d="M12 3c-.8 0-1.4.6-1.4 1.4v.5C7.9 5.5 6 7.9 6 10.7V15l-1.6 2.2c-.3.5 0 1.1.6 1.1h14c.6 0 .9-.6.6-1.1L18 15v-4.3c0-2.8-1.9-5.2-4.6-5.8v-.5C13.4 3.6 12.8 3 12 3zm-2 16.3a2 2 0 0 0 4 0z" fill="#c62828"/></svg></span><span>SJKC Yeong Seng 养成华小</span></span></div><h1 style="font-size:clamp(32px,5vw,48px);margin-top:14px">Hi ${esc(S.user.display_name)}!</h1>
-    <p style="margin:6px 0 0;opacity:.85">${teacher?'Preview mode: your plays are not counted in class results.':'Pick a quiz to play.'+(S.user.class_name?' Class '+esc(S.user.class_name)+'.':'')}</p>
+    <p style="margin:6px 0 0;opacity:.9;font-size:18px">${teacher?'Preview mode: your plays are not counted in class results.':'Class '+esc(S.user.class_name||'')+' · '+esc(todayStr())+'. Pick a quiz to play.'}</p>
     <div class="qcards" id="qc"><p>Loading quizzes…</p></div></div></div>`;
   $('#out').onclick=logout; if(teacher) $('#back').onclick=()=>route('quizzes');
   try{ const list = await api('qb_student_quizzes');
@@ -431,7 +443,7 @@ function showQ(){
   app.innerHTML = `<div class="stage"><div class="wrap">
     <div class="hud"><span class="pill">${(P.offset||0)+P.idx+1} / ${P.total||P.questions.length}</span><span class="pill" id="sec">${q.time_limit}s</span>
       <span class="pill">${P.score.toLocaleString()} pts</span>${muteBtn()}</div>
-    ${clockHtml()}<div class="qtext pop">${esc(q.text)}${q.points===2000?'<div class="small" style="color:var(--c3)">Double points!</div>':''}${q.points===0?'<div class="small muted">Warm-up, no points</div>':''}</div>
+    ${clockHtml()}<div class="qtext pop">${(p=>(p.pic?`<div class="pic">${esc(p.pic)}</div>`:'')+`<div class="qt">${esc(p.text)}</div>`)(splitPic(q.text))}${q.points===2000?'<div class="small" style="color:var(--c3)">Double points!</div>':''}${q.points===0?'<div class="small muted">Warm-up, no points</div>':''}</div>
     <div class="timer" id="tm"><i></i></div><div style="height:14px"></div>
     <div class="tiles">${q.choices.map((c,i)=>`<button class="tile t${i}" data-c="${i}">${SHAPES[i]}<span>${esc(c)}</span></button>`).join('')}</div>
   </div></div>`;
@@ -467,13 +479,14 @@ async function finish(){
     <p class="pill" style="display:inline-block">${esc(P.title)}</p><h1 class="pop" style="font-size:clamp(36px,6vw,56px);margin-top:18px">${msg}</h1>
     <div class="big" style="margin-top:12px;color:var(--acc)">${r.score.toLocaleString()}</div><p style="margin:0;font-size:20px">points</p>
     <p style="font-size:20px">${r.correct} of ${r.total} correct${r.rank&&S.user.role==='student'?` · #${r.rank} of ${r.players} players so far`:''}</p>
-    <div class="row" style="justify-content:center"><button class="acc" id="hm">Back to quizzes</button></div>
+    <div class="row" style="justify-content:center"><button class="acc" id="hm">Back to quizzes</button>${S.guest?'<button class="ghost" id="nextS" style="color:inherit;border-color:rgba(255,255,255,.5)">Next student · Murid seterusnya</button>':''}</div>
     <div class="card" style="text-align:left;margin-top:24px"><h3 style="font-size:26px;margin-bottom:10px">Your answers</h3>
-    ${P.log.map((l,i)=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><b>${i+1}. ${esc(l.q.text)}</b><br>
+    ${P.log.map((l,i)=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><b>${i+1}. ${qLabel(l.q.text)}</b><br>
       <span style="color:${l.correct?'var(--ok)':'var(--bad)'};font-weight:800">${l.correct?'Correct':'Wrong'}</span> · You picked: ${l.pick==null?'no answer':esc(l.q.choices[l.pick])}
       ${!l.correct&&l.correct_choice!=null?' · Answer: <b>'+esc(l.q.choices[l.correct_choice])+'</b>':''} · +${l.points}</div>`).join('')}</div>
   </div></div>`;
   $('#hm').onclick=()=>{ S.play=null; route(S.user.role==='student'?'home':'play'); };
+  if($('#nextS')) $('#nextS').onclick=()=>{ S.play=null; logout(); };
   confetti($('#cf'));
 }
 function confetti(cv){ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return; const x=cv.getContext('2d'); const W=cv.width=cv.offsetWidth, H=cv.height=cv.offsetHeight;
@@ -569,7 +582,7 @@ function qEditor(q,i){
   return `<div class="qedit ${q.flag?'flag':''}" data-i="${i}">
     <div class="row"><b class="grow">Question ${i+1}</b>${q.flag?`<span class="badge" style="background:var(--acc);color:#1b1b1b">${q.unsure?'Scanned: answer not sure, please pick':'Scanned: please check'}</span><button class="sm" data-op="ok">Looks right</button>`:''}
       <button class="sm ghost" data-op="up" aria-label="Move up">↑</button><button class="sm ghost" data-op="down" aria-label="Move down">↓</button><button class="sm ghost" data-op="dup">Copy</button><button class="sm danger" data-op="del">Remove</button></div>
-    <textarea data-f="text" rows="2" style="min-height:60px" placeholder="Type the question">${esc(q.text)}</textarea>
+    <textarea data-f="text" rows="2" style="min-height:60px" placeholder="Type the question. Tip: start with an emoji and | for a big picture, e.g. 🍎|Pilih perkataan yang betul.">${esc(q.text)}</textarea>
     <div class="choices">${[0,1,2,3].map(k=>`<div class="choice c${k}b"><input type="radio" name="cr${i}" value="${k}" data-f="correct" ${q.correct===k?'checked':''} aria-label="Mark choice ${k+1} correct"><input data-f="choice" data-k="${k}" value="${esc(q.choices[k]||'')}" placeholder="Choice ${k+1}${k>1?' (optional)':''}"></div>`).join('')}</div>
     <div class="row small"><span class="muted">Tick the circle next to the right answer.</span><span class="grow"></span>
       <label style="margin:0" for="tl${i}">Time</label><select id="tl${i}" data-f="time" style="width:auto">${[5,10,15,20,30,45,60,90,120].map(s=>`<option value="${s}" ${q.time_limit===s?'selected':''}>${s} s</option>`).join('')}</select>
@@ -622,18 +635,18 @@ async function viewResults(id){
   const qp = R.questions.map(q=>({...q, pct:q.answered?Math.round(100*q.right/q.answered):null}));
   const hard = qp.filter(q=>q.pct!=null).sort((a,b)=>a.pct-b.pct)[0];
   const fmt = d => d ? new Date(d).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}) : '';
-  const csv = ['Student,Username,Class,Score,Correct,Total,Percent,Finished,Seconds'].concat(R.attempts.map(a=>[a.student,a.username,a.class_name||'',a.score,a.correct,a.total,Math.round(100*a.correct/(a.total||1)),a.finished_at||'not finished',a.seconds].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','))).join('\n');
+  const csv = ['Name,Class,Date,Points,Correct,Total,Percent,Duration (min)'].concat(R.attempts.map(a=>[a.student,a.class_name||'',fmt(a.finished_at||a.started_at),a.score,a.correct,a.total,Math.round(100*a.correct/(a.total||1)),(a.seconds/60).toFixed(1)].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','))).join('\n');
   $('#main').innerHTML = `<div class="row"><button class="ghost sm" id="bk">← All quizzes</button><span class="grow"></span><button class="sm" id="rf">Refresh</button><button class="sm" id="cp">Copy for Excel</button>${window.claude?'':'<button class="sm" id="dl">Download CSV</button>'}</div>
     <h1 style="font-size:36px;margin:14px 0 4px">${esc(R.quiz.title)}</h1><p class="muted" style="margin:0">Class ${esc(R.quiz.class_name)}</p>
     <div class="stats"><div class="stat"><b>${Object.keys(best).length}</b>students finished</div><div class="stat"><b>${avgPct??'–'}${avgPct!=null?'%':''}</b>average correct</div>
       <div class="stat"><b>${R.not_started.length}</b>not played yet</div><div class="stat"><b>${hard?'Q'+(R.questions.indexOf(R.questions.find(q=>q.id===hard.id))+1):'–'}</b>${hard?`hardest question (${hard.pct}% right)`:'hardest question'}</div></div>
     <h2 style="font-size:26px;margin:22px 0 10px">Scores</h2>
-    ${R.attempts.length?`<table class="stack"><thead><tr><th>Student</th><th>Class</th><th class="n">Score</th><th class="n">Correct</th><th>Finished</th><th class="n">Time</th></tr></thead><tbody>
-      ${R.attempts.map(a=>`<tr><td><b>${esc(a.student)}</b> <span class="muted small">${esc(a.username)}</span></td><td>${esc(a.class_name||'')}</td><td class="n">${a.score.toLocaleString()}</td><td class="n">${a.correct} / ${a.total}</td><td>${a.finished_at?esc(fmt(a.finished_at)):'<span class="muted">Not finished</span>'}</td><td class="n">${Math.floor(a.seconds/60)}m ${a.seconds%60}s</td></tr>`).join('')}</tbody></table>`:'<p class="muted">No one has played yet.</p>'}
+    ${R.attempts.length?`<table class="stack"><thead><tr><th>Name</th><th>Class</th><th>Date</th><th class="n">Points</th><th class="n">Correct</th><th class="n">Duration</th></tr></thead><tbody>
+      ${R.attempts.map(a=>`<tr><td><b>${esc(a.student)}</b></td><td>${esc(a.class_name||'')}</td><td>${esc(fmt(a.finished_at||a.started_at))}${a.finished_at?'':' <span class="muted small">(not finished)</span>'}</td><td class="n">${a.score.toLocaleString()}</td><td class="n">${a.correct} / ${a.total}</td><td class="n">${Math.floor(a.seconds/60)}m ${a.seconds%60}s</td></tr>`).join('')}</tbody></table>`:'<p class="muted">No one has played yet.</p>'}
     ${R.not_started.length?`<p class="small"><b>Not played yet:</b> ${R.not_started.map(esc).join(', ')}</p>`:''}
     <h2 style="font-size:26px;margin:26px 0 10px">Question by question</h2>
     <table class="stack"><thead><tr><th>#</th><th>Question and what students picked</th><th class="n">Right</th><th>Avg time</th></tr></thead><tbody>
-    ${qp.map((q,i)=>`<tr><td>${i+1}</td><td><b>${esc(q.text)}</b><div class="picks">${q.choices.map((c,k)=>`<span style="background:${COLORS[k]};${k===2?'color:#1b1b1b':''};${k===q.correct?'outline:3px solid var(--ok);outline-offset:1px':''}">${k===q.correct?'✓ ':''}${esc(c)}: ${q.picks[k]||0}</span>`).join('')}</div></td>
+    ${qp.map((q,i)=>`<tr><td>${i+1}</td><td><b>${qLabel(q.text)}</b><div class="picks">${q.choices.map((c,k)=>`<span style="background:${COLORS[k]};${k===2?'color:#1b1b1b':''};${k===q.correct?'outline:3px solid var(--ok);outline-offset:1px':''}">${k===q.correct?'✓ ':''}${esc(c)}: ${q.picks[k]||0}</span>`).join('')}</div></td>
       <td class="n" style="min-width:110px">${q.pct==null?'–':q.pct+'%'}<div class="bar"><i style="width:${q.pct||0}%;background:${q.pct!=null&&q.pct<50?'var(--bad)':'var(--ok)'}"></i></div></td><td class="n">${q.avg_ms?(q.avg_ms/1000).toFixed(1)+' s':'–'}</td></tr>`).join('')}</tbody></table>`;
   $('#bk').onclick=()=>route('quizzes'); $('#rf').onclick=()=>viewResults(id);
   $('#cp').onclick=async()=>{ try{ await navigator.clipboard.writeText(csv.replace(/","/g,'"\t"')); toast('Copied. Paste into Excel or Google Sheets.'); }catch(e){ toast('Copy was blocked by the browser.'); } };
