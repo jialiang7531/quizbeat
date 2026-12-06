@@ -27,6 +27,15 @@ LAYOUT: one centred stage column for students; a top bar plus wide workspace for
 .school{display:inline-flex;align-items:center;gap:10px;background:rgba(0,0,0,.22);border-radius:999px;padding:6px 16px 6px 8px;font-weight:800}
 .school .bell{width:34px;height:34px;border-radius:50%;background:var(--acc);display:grid;place-items:center;flex:none}
 .top .school{background:transparent;padding:0;font-size:14px}.top .school .bell{width:26px;height:26px}
+.who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:760px;margin:0 auto;text-align:left}
+.who button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:24px;border-radius:22px;min-height:220px;box-shadow:0 8px 0 rgba(0,0,0,.2);transition:transform .1s}
+.who button:active{transform:translateY(4px);box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.whoS{background:var(--acc);color:#1b1b1b}.whoTch{background:#fff;color:#1c1f2e}
+.whoT{font-family:"Baloo 2";font-weight:800;font-size:clamp(28px,5vw,38px);line-height:1.05;margin-top:auto}
+.whoC{font-weight:800;font-size:16px;opacity:.8}.whoD{font-weight:600;font-size:15px;opacity:.75}
+.whoIco{width:52px;height:52px;border-radius:14px;background:var(--board);color:#fff;display:grid;place-items:center}
+.tdemo{display:grid;gap:8px}.tdemo button{text-align:left;font-weight:600;font-size:14px;background:var(--card);border:2px solid var(--line)}
+@media(max-width:560px){.who{grid-template-columns:minmax(0,1fr)}.who button{min-height:150px}}
 .skins{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .skins button{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:linear-gradient(135deg,var(--a),var(--b))}
 .top .skins{gap:5px}.top .skins button{width:24px;height:24px;border-width:2px}
@@ -85,6 +94,9 @@ background-image:radial-gradient(circle at 12% 22%,#fff 0 1.5px,transparent 2px)
 .pop{animation:pop .35s ease-out}@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.pop{animation:none}}
 .qcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:18px}
+.qclock{display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:center;gap:4px 10px;margin:12px 0 0;background:rgba(0,0,0,.2);border-radius:14px;padding:8px 14px;font-weight:800}
+.qclock b{font-family:"Baloo 2";font-size:24px;font-variant-numeric:tabular-nums}.qclock i{grid-column:1/-1;height:6px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}
+.qclock em{display:block;height:100%;background:#fff;transition:width .5s linear}.qclock.low b{color:#ffd400}.qclock.low em{background:#ffd400}
 .qcard{background:#fff;color:#1c1f2e;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:8px}
 .qcard h3{font-size:24px}
 .confetti{position:absolute;inset:0;pointer-events:none}
@@ -160,7 +172,7 @@ async function remote(name, args){
 // ===================== Backend: demo (this browser only) =====================
 const L = (() => {
   let db;
-  const save = () => store.set('qb_demo2', JSON.stringify(db));
+  const save = () => store.set('qb_demo3', JSON.stringify(db));
   const err = m => { const e=new Error(m); throw e; };
   function seed(){
     const now = Date.now();
@@ -174,7 +186,7 @@ const L = (() => {
       Q('Mei Ling ___ nasi lemak for breakfast yesterday.',['eat','eats','ate','eating'],2),Q('What is the opposite of "tall"?',['big','short','thin','long'],1,15),
       Q('___ is your birthday? It is on 5 May.',['What','Who','When','Where'],2),Q('Which sentence is correct?',["She don't like rain.","She doesn't like rain.","She not like rain.","She doesn't likes rain."],1,25),
       Q('Which word means the same as "glad"?',['angry','happy','tired','scared'],1,15),Q('Read: On Sports Day at SJKC Yeong Seng, Wei Jie ran very fast and won the 100-metre race. His classmates cheered loudly. What did Wei Jie win?',['the spelling contest','the 100-metre race','the drawing contest','the long jump'],1,30,2000)];
-    db = {users, sessions:{}, quizzes:[{id:qid, owner_id:users[1].id, title:'English Year 4: Grammar and Vocabulary', description:'10 questions for Year 4 pupils of SJKC Yeong Seng', class_name:'All', published:true, max_attempts:3, show_answers:true, updated_at:now}], questions, attempts:[], answers:[]};
+    db = {users, sessions:{}, quizzes:[{id:qid, owner_id:users[1].id, title:'English Year 4: Grammar and Vocabulary', description:'10 questions for Year 4 pupils of SJKC Yeong Seng', class_name:'All', published:true, max_attempts:3, show_answers:true, quiz_minutes:30, updated_at:now}], questions, attempts:[], answers:[]};
     // sample results from three students so the teacher view has something to show
     [[users[4],[1,1,2,0,2,1,2,1,1,1],[5,7,4,6,9,3,5,8,4,14]],[users[5],[1,1,0,0,2,1,0,1,1,1],[8,12,6,5,14,7,6,15,5,20]],[users[6],[0,1,2,1,1,1,2,0,1,1],[11,9,3,10,12,4,9,10,6,18]]].forEach(([u,picks,secs],k)=>{
       const a = {id:uid(), quiz_id:qid, student_id:u.id, started_at:now-86400000*(k+1), finished_at:now-86400000*(k+1)+180000, score:0, correct_count:0, total:10, streak:0};
@@ -189,7 +201,7 @@ const L = (() => {
     if(ok){ a.streak++; pts = Math.round(q.points*(0.5+0.5*(1-t/(q.time_limit*1000)))); if(q.points>0) bonus = Math.min(a.streak-1,5)*100; pts+=bonus; } else a.streak=0;
     a.score += pts; a.correct_count += ok?1:0; return {ok, pts, bonus, t};
   }
-  try{ db = JSON.parse(store.get('qb_demo2')) }catch(e){}
+  try{ db = JSON.parse(store.get('qb_demo3')) }catch(e){}
   if(!db || !db.users) seed();
   const uj = u => ({id:u.id, username:u.username, display_name:u.display_name, role:u.role, class_name:u.class_name});
   function me(token, roles){ const id = db.sessions[token]; const u = db.users.find(x=>x.id===id && x.active); if(!u) err('Please log in again'); if(roles && !roles.includes(u.role)) err('Not allowed for your role'); return u; }
@@ -220,6 +232,7 @@ const L = (() => {
         Object.assign(e,{text:x.text.trim(), choices:[...x.choices], correct:+x.correct, time_limit:+x.time_limit||20, points:+x.points}); return e; });
       const ids = new Set(keep.map(e=>e.id)); db.questions = db.questions.filter(x=>x.quiz_id!==q.id||ids.has(x.id)); db.questions.sort((a,b)=>a.quiz_id===b.quiz_id ? keep.indexOf(a)-keep.indexOf(b) : 0);
       save(); return q.id; },
+    qb_set_quiz_timer({p_token,p_quiz,p_minutes}){ const u=me(p_token,['admin','teacher']); if(!canQ(u,p_quiz)) err('Not your quiz'); db.quizzes.find(q=>q.id===p_quiz).quiz_minutes=Math.max(0,Math.min(+p_minutes||0,180)); save(); },
     qb_delete_quiz({p_token,p_quiz}){ const u=me(p_token,['admin','teacher']); if(!canQ(u,p_quiz)) err('Not your quiz'); db.quizzes=db.quizzes.filter(q=>q.id!==p_quiz); db.questions=db.questions.filter(q=>q.quiz_id!==p_quiz); save(); },
     qb_quiz_results({p_token,p_quiz}){ const u=me(p_token,['admin','teacher']); if(!canQ(u,p_quiz)) err('Not your quiz'); const q=db.quizzes.find(x=>x.id===p_quiz);
       const atts = db.attempts.filter(a=>a.quiz_id===p_quiz).map(a=>{ const s=db.users.find(x=>x.id===a.student_id); return {a,s}; }).filter(o=>o.s&&o.s.role==='student');
@@ -229,13 +242,14 @@ const L = (() => {
         questions: qs(p_quiz).map(x=>{ const an=db.answers.filter(n=>n.question_id===x.id&&aids.has(n.attempt_id)); return {id:x.id,text:x.text,choices:x.choices,correct:x.correct,answered:an.length,right:an.filter(n=>n.is_correct).length,picks:x.choices.map((c,i)=>an.filter(n=>n.choice===i).length),avg_ms:an.length?Math.round(an.reduce((s,n)=>s+n.time_ms,0)/an.length):null}; }),
         not_started: db.users.filter(s=>s.role==='student'&&s.active&&(q.class_name==='All'||s.class_name===q.class_name)&&!db.attempts.some(a=>a.quiz_id===p_quiz&&a.student_id===s.id&&a.finished_at)).map(s=>s.display_name).sort() }; },
     qb_student_quizzes({p_token}){ const u=me(p_token); return db.quizzes.filter(q=>q.published&&(q.class_name==='All'||q.class_name===u.class_name||u.role!=='student')).map(q=>{ const mine=db.attempts.filter(a=>a.quiz_id===q.id&&a.student_id===u.id); const f=mine.filter(a=>a.finished_at);
-      return {id:q.id,title:q.title,description:q.description,teacher:db.users.find(x=>x.id===q.owner_id)?.display_name,max_attempts:q.max_attempts,question_count:qs(q.id).length,attempts_used:mine.length,best_score:f.length?Math.max(...f.map(a=>a.score)):null}; }); },
+      return {id:q.id,title:q.title,description:q.description,teacher:db.users.find(x=>x.id===q.owner_id)?.display_name,max_attempts:q.max_attempts,quiz_minutes:q.quiz_minutes||0,question_count:qs(q.id).length,attempts_used:mine.length,best_score:f.length?Math.max(...f.map(a=>a.score)):null}; }); },
     qb_start_attempt({p_token,p_quiz}){ const u=me(p_token); const q=db.quizzes.find(x=>x.id===p_quiz&&x.published); if(!q) err('Quiz not available');
       if(u.role==='student'&&q.class_name!=='All'&&q.class_name!==u.class_name) err('This quiz is not for your class');
       if(u.role==='student'&&db.attempts.filter(a=>a.quiz_id===q.id&&a.student_id===u.id).length>=q.max_attempts) err('No attempts left for this quiz');
       const a={id:uid(),quiz_id:q.id,student_id:u.id,started_at:Date.now(),finished_at:null,score:0,correct_count:0,total:qs(q.id).length,streak:0}; db.attempts.push(a); save();
-      return {attempt_id:a.id,title:q.title,questions:qs(q.id).map(x=>({id:x.id,text:x.text,choices:x.choices,time_limit:x.time_limit,points:x.points}))}; },
+      return {attempt_id:a.id,title:q.title,quiz_minutes:q.quiz_minutes||0,questions:qs(q.id).map(x=>({id:x.id,text:x.text,choices:x.choices,time_limit:x.time_limit,points:x.points}))}; },
     qb_answer({p_token,p_attempt,p_question,p_choice,p_time_ms}){ const u=me(p_token); const a=db.attempts.find(x=>x.id===p_attempt&&x.student_id===u.id); if(!a||a.finished_at) err('This attempt is closed');
+      const qm=db.quizzes.find(x=>x.id===a.quiz_id).quiz_minutes||0; if(qm>0 && Date.now()>a.started_at+qm*60000+30000) err('Time is up for this quiz');
       const q=db.questions.find(x=>x.id===p_question&&x.quiz_id===a.quiz_id); if(!q) err('Unknown question'); if(db.answers.some(n=>n.attempt_id===a.id&&n.question_id===q.id)) err('Already answered');
       const r=score(a,q,p_choice,p_time_ms); db.answers.push({id:uid(),attempt_id:a.id,question_id:q.id,choice:p_choice,is_correct:r.ok,time_ms:r.t,points:r.pts}); save();
       const show=db.quizzes.find(x=>x.id===a.quiz_id).show_answers; return {correct:r.ok,correct_choice:(show||r.ok)?q.correct:null,points:r.pts,bonus:r.bonus,streak:a.streak,score:a.score}; },
@@ -257,7 +271,7 @@ const Snd = {
   init(){ try{ if(!this.ctx){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return; this.ctx=new C(); this.out=this.ctx.createGain(); this.out.gain.value=this.on?0.8:0; this.out.connect(this.ctx.destination); } if(this.ctx.state==='suspended') this.ctx.resume(); }catch(e){} },
   toggle(){ this.on=!this.on; store.set('qb_mute',this.on?null:'1'); if(this.out) this.out.gain.value=this.on?0.8:0; if(this.on) this.sfx('right'); return this.on; },
   f(m){ return 440*Math.pow(2,(m-69)/12); },
-  tone(m,t,d,type='triangle',v=0.12){ const c=this.ctx,o=c.createOscillator(),g=c.createGain(); o.type=type; o.frequency.value=this.f(m); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(v,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(this.out); o.start(t); o.stop(t+d+0.02); },
+  tone(m,t,d,type='triangle',v=0.12){ v=Math.min(v*1.8,0.3); const c=this.ctx,o=c.createOscillator(),g=c.createGain(); o.type=type; o.frequency.value=this.f(m); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(v,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(this.out); o.start(t); o.stop(t+d+0.02); },
   noise(t,d,v,hp=6000){ const c=this.ctx; if(!this.nb){ this.nb=c.createBuffer(1,c.sampleRate*0.3,c.sampleRate); const a=this.nb.getChannelData(0); for(let i=0;i<a.length;i++) a[i]=Math.random()*2-1; }
     const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(); s.buffer=this.nb; f.type='highpass'; f.frequency.value=hp; g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); s.connect(f); f.connect(g); g.connect(this.out); s.start(t); s.stop(t+d); },
   kick(t){ const c=this.ctx,o=c.createOscillator(),g=c.createGain(); o.frequency.setValueAtTime(140,t); o.frequency.exponentialRampToValueAtTime(42,t+0.15); g.gain.setValueAtTime(0.5,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.2); o.connect(g); g.connect(this.out); o.start(t); o.stop(t+0.22); },
@@ -286,43 +300,85 @@ const Snd = {
 const S = { token: store.get('qb_token'), user:null, view:'', play:null, edit:null };
 function setBanner(){ const b=$('#banner'); if(LIVE){ b.classList.add('hide'); return; } b.classList.remove('hide'); b.textContent='Demo mode: data is saved in this browser only. Connect the live database so students can use it from their own devices.'; }
 async function boot(){ setBanner(); if(S.token){ try{ S.user = await api('qb_me'); }catch(e){ S.token=null; store.set('qb_token',null); } } route(); }
-function route(v){ if(v) S.view=v; Snd.stop(); clearInterval(S.timerI); cancelAnimationFrame(S.raf);
+function route(v){ if(v) S.view=v; Snd.stop(); clearInterval(S.timerI); clearInterval(S.quizI); clearTimeout(S.autoT); cancelAnimationFrame(S.raf);
   if(!S.user) return viewLogin();
   if(S.user.role==='student') return viewHome();
   if(!S.view || S.view==='home') S.view='quizzes';
   return ({quizzes:viewQuizzes, people:viewPeople, play:viewHome})[S.view]?.() ?? viewQuizzes(); }
 async function logout(){ try{ await api('qb_logout'); }catch(e){} S.token=null; S.user=null; store.set('qb_token',null); route(); }
 const muteBtn = () => `<button class="ghost sm" data-act="mute" aria-label="Music on or off" style="color:inherit;border-color:rgba(255,255,255,.45)">${Snd.on?'Music on':'Music off'}</button>`;
-['pointerdown','keydown','touchend'].forEach(ev=>document.addEventListener(ev,()=>Snd.unlock(),{capture:true,passive:true}));
+['click','touchend','keydown','pointerup'].forEach(ev=>document.addEventListener(ev,()=>Snd.unlock(),{capture:true,passive:true}));
 const SKINS=[['yeongseng','Yeong Seng red and yellow','#ffd400','#d32f2f'],['ocean','Ocean','#3b8cff','#123a8a'],['sunset','Sunset','#ff8a5b','#a5283b'],['candy','Candy','#ff8acb','#9b2a78'],['galaxy','Galaxy','#7a5cff','#22145e'],['sunny','Sunny','#ffc93d','#d0541b'],['midnight','Midnight','#3a4258','#12141c']];
 const setSkin=k=>{ document.documentElement.dataset.skin=k; store.set('qb_skin2',k); document.querySelectorAll('[data-skin]').forEach(b=>b.classList.toggle('on',b.dataset.skin===k)); };
 setSkin(store.get('qb_skin2')||'yeongseng');
 const skinPicker=()=>`<div class="skins" role="group" aria-label="Colour theme">${SKINS.map(s=>`<button data-skin="${s[0]}" title="${s[1]}" aria-label="${s[1]} theme" style="--a:${s[2]};--b:${s[3]}" class="${(document.documentElement.dataset.skin||'yeongseng')===s[0]?'on':''}"></button>`).join('')}</div>`;
-document.addEventListener('click', e=>{ const k=e.target.closest('[data-skin]'); if(k) setSkin(k.dataset.skin); const t=e.target.closest('[data-act=test]'); if(t){ Snd.unlock(); Snd.sfx('end'); } });
+document.addEventListener('click', e=>{ const k=e.target.closest('[data-skin]'); if(k) setSkin(k.dataset.skin); const t=e.target.closest('[data-act=test]'); if(t) testSound(); });
+function jingleUrl(){ if(jingleUrl.u) return jingleUrl.u; const sr=22050, notes=[[72,0,.18],[76,.15,.18],[79,.3,.18],[84,.45,.5]], len=Math.ceil(sr*1.05), d=new Int16Array(len);
+  notes.forEach(([m,st,du])=>{ const f=440*Math.pow(2,(m-69)/12), a=Math.floor(st*sr), n=Math.floor(du*sr); for(let i=0;i<n&&a+i<len;i++){ const env=Math.min(1,i/200)*Math.max(0,1-i/n); d[a+i]+=Math.round(9000*env*(Math.sin(2*Math.PI*f*i/sr)>0?1:-1)*.6+6000*env*Math.sin(2*Math.PI*f*2*i/sr)); } });
+  const buf=new ArrayBuffer(44+len*2), v=new DataView(buf), w=(o,str)=>[...str].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF'); v.setUint32(4,36+len*2,true); w(8,'WAVEfmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,len*2,true);
+  for(let i=0;i<len;i++) v.setInt16(44+i*2,d[i],true); return jingleUrl.u=URL.createObjectURL(new Blob([buf],{type:'audio/wav'})); }
+function testSound(){ Snd.unlock(); if(!Snd.on){ Snd.toggle(); document.querySelectorAll('[data-act=mute]').forEach(x=>x.textContent='Music on'); }
+  try{ const a=new Audio(jingleUrl()); a.volume=1; a.play().then(()=>toast('Playing a short tune. Nothing? Turn up your phone\'s media volume.')).catch(()=>toast('Your browser blocked sound. Tap Test sound again.')); }catch(e){}
+  setTimeout(()=>{ Snd.sfx('right'); if(Snd.ctx && Snd.ctx.state!=='running') toast('Game sound is paused by the browser. Tap anywhere and try again.'); }, 1200); }
 document.addEventListener('click', e=>{ const b=e.target.closest('[data-act=mute]'); if(b){ const on=Snd.toggle(); document.querySelectorAll('[data-act=mute]').forEach(x=>x.textContent=on?'Music on':'Music off'); } });
 
 // ===================== Login =====================
 const DEMO = [['teacher','teach123','Teacher Lim','teacher'],['teacher2','teach123','Teacher Siti','teacher'],['admin','admin123','School Admin','admin'],['amy','1111','Amy, class 2A','student'],['ben','2222','Ben, class 2A','student'],['emma','5555','Emma, class 2B','student']];
-function viewLogin(){
-  app.innerHTML = `<div class="stage"><div class="wrap"><div class="login">
-    <div><span class="school"><span class="bell" aria-hidden="true"><svg viewBox="0 0 24 24" width="70%" height="70%"><path d="M12 3c-.8 0-1.4.6-1.4 1.4v.5C7.9 5.5 6 7.9 6 10.7V15l-1.6 2.2c-.3.5 0 1.1.6 1.1h14c.6 0 .9-.6.6-1.1L18 15v-4.3c0-2.8-1.9-5.2-4.6-5.8v-.5C13.4 3.6 12.8 3 12 3zm-2 16.3a2 2 0 0 0 4 0z" fill="#c62828"/></svg></span><span>SJKC Yeong Seng 养成华小<br><span style="font-weight:600;opacity:.85;font-size:13px">Jendarata, Perak</span></span></span><div class="shapes" aria-hidden="true" style="margin-top:22px">${SHAPES.map((s,i)=>`<i style="background:${COLORS[i]};border-radius:${['50%','4px','2px','6px'][i]}"></i>`).join('')}</div>
-      <div class="logo" style="margin:14px 0 10px">Quiz<b>Beat</b></div>
-      <p style="font-size:20px;max-width:30ch;margin:0 0 22px">Play the quiz, beat the clock, show what you know.<br><span style="font-size:17px;opacity:.9">答题挑战，看谁最快最准！</span></p>
-      <div class="row" style="margin:0 0 18px"><span class="small" style="opacity:.85">Theme</span>${skinPicker()}<button class="ghost sm" data-act="test" style="color:inherit;border-color:rgba(255,255,255,.4)">Test sound</button></div>
-      <p class="small" style="margin:0 0 8px;font-weight:800">Teacher dashboard (one tap to enter)</p>
-      <div class="demo" style="margin-bottom:14px">${DEMO.filter(d=>d[3]!=='student').map(d=>`<button data-u="${d[0]}" data-p="${d[1]}"><b>${esc(d[2])}</b><br><span style="opacity:.75">${d[0]} · ${d[1]}</span></button>`).join('')}</div>
-      <p class="small" style="margin:0 0 8px;font-weight:800">Student (one tap to play)</p>
-      <div class="demo">${DEMO.filter(d=>d[3]==='student').map(d=>`<button data-u="${d[0]}" data-p="${d[1]}"><b>${esc(d[2])}</b><br><span style="opacity:.75">${d[0]} · ${d[1]}</span></button>`).join('')}</div></div>
-    <form class="card" id="lf" autocomplete="off"><h2 style="font-size:32px;margin-bottom:14px">Log in</h2>
-      <label for="lu">Username</label><input id="lu" autocapitalize="none" spellcheck="false" required>
-      <div style="height:12px"></div><label for="lp">PIN or password</label><input id="lp" type="password" required>
-      <p class="err" id="le"></p><button class="pri" style="width:100%">Let's go</button>
-      <p class="small muted" style="margin:12px 0 0">Students: your teacher gives you a username and PIN.</p></form>
-  </div></div></div>`;
-  app.querySelectorAll('.demo button').forEach(b=>b.onclick=()=>{ $('#lu').value=b.dataset.u; $('#lp').value=b.dataset.p; Snd.unlock(); Snd.sfx('click'); $('#lf').requestSubmit(); });
-  $('#lf').onsubmit = async e=>{ e.preventDefault(); Snd.init(); $('#le').textContent='';
+const SCHOOL = `<span class="school"><span class="bell" aria-hidden="true"><svg viewBox="0 0 24 24" width="70%" height="70%"><path d="M12 3c-.8 0-1.4.6-1.4 1.4v.5C7.9 5.5 6 7.9 6 10.7V15l-1.6 2.2c-.3.5 0 1.1.6 1.1h14c.6 0 .9-.6.6-1.1L18 15v-4.3c0-2.8-1.9-5.2-4.6-5.8v-.5C13.4 3.6 12.8 3 12 3zm-2 16.3a2 2 0 0 0 4 0z" fill="#c62828"/></svg></span><span>SJKC Yeong Seng 养成华小<br><span style="font-weight:600;opacity:.85;font-size:13px">Jendarata, Perak</span></span></span>`;
+const DEMO_BTNS = (who) => DEMO.filter(d=>who==='student'?d[3]==='student':d[3]!=='student').map(d=>`<button type="button" data-u="${d[0]}" data-p="${d[1]}"><b>${esc(d[2])}</b><br><span style="opacity:.75">${d[0]} · ${d[1]}</span></button>`).join('');
+function bindLogin(){
+  app.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{ $('#lu').value=b.dataset.u; $('#lp').value=b.dataset.p; Snd.unlock(); Snd.sfx('click'); $('#lf').requestSubmit(); });
+  if($('#lf')) $('#lf').onsubmit = async e=>{ e.preventDefault(); Snd.init(); $('#le').textContent='';
     try{ const r = await api('qb_login',{p_username:$('#lu').value,p_pin:$('#lp').value}); S.token=r.token; S.user=r.user; store.set('qb_token',r.token); S.view=''; route(); }
     catch(x){ $('#le').textContent = x.message; } };
+  app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ Snd.unlock(); Snd.sfx('click'); location.hash = b.dataset.go; viewLogin(); });
+}
+function viewLogin(){
+  const role = (location.hash||'').replace('#','');
+  if(role==='teacher') return viewTeacherLogin();
+  if(role==='student') return viewStudentLogin();
+  app.innerHTML = `<div class="stage"><div class="wrap" style="text-align:center">
+    ${SCHOOL}
+    <div class="logo" style="margin:22px 0 8px">Quiz<b>Beat</b></div>
+    <p style="font-size:19px;margin:0 auto 26px;max-width:34ch">Play the quiz, beat the clock, show what you know.<br><span style="opacity:.9">答题挑战，看谁最快最准！</span></p>
+    <div class="who">
+      <button class="whoS" data-go="student"><span class="shapes" aria-hidden="true">${SHAPES.map((x,i)=>`<i style="background:${COLORS[i]};border-radius:${['50%','4px','2px','6px'][i]}"></i>`).join('')}</span>
+        <span class="whoT">I'm a student</span><span class="whoC">我是学生 · Saya murid</span><span class="whoD">Play quizzes and win points</span></button>
+      <button class="whoTch" data-go="teacher"><span class="whoIco" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M3 5h18v11H3zM8 20h8M12 16v4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M7 12l3-3 2 2 4-4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></span>
+        <span class="whoT">I'm a teacher</span><span class="whoC">我是老师 · Saya guru</span><span class="whoD">Create quizzes and see results</span></button>
+    </div>
+    <div class="row" style="justify-content:center;margin-top:28px"><span class="small" style="opacity:.85">Theme</span>${skinPicker()}<button class="ghost sm" data-act="test" style="color:inherit;border-color:rgba(255,255,255,.4)">Test sound</button></div>
+  </div></div>`;
+  bindLogin();
+}
+function viewStudentLogin(){
+  app.innerHTML = `<div class="stage"><div class="wrap" style="max-width:560px">
+    <div class="row"><button class="ghost sm" data-go="" style="color:inherit;border-color:rgba(255,255,255,.45)">← Back</button><span class="grow"></span>${muteBtn()}</div>
+    <div style="text-align:center;margin:18px 0 18px"><span class="shapes" style="justify-content:center" aria-hidden="true">${SHAPES.map((x,i)=>`<i style="background:${COLORS[i]};border-radius:${['50%','4px','2px','6px'][i]}"></i>`).join('')}</span>
+      <h1 style="font-size:clamp(36px,8vw,52px);margin-top:12px">Student login</h1><p style="margin:6px 0 0;font-size:18px">学生登录 · Log masuk murid</p></div>
+    <form class="card" id="lf" autocomplete="off">
+      <label for="lu">Your username</label><input id="lu" autocapitalize="none" spellcheck="false" required style="font-size:20px;min-height:54px">
+      <div style="height:12px"></div><label for="lp">Your PIN</label><input id="lp" type="password" inputmode="numeric" required style="font-size:20px;min-height:54px">
+      <p class="err" id="le"></p><button class="acc" style="width:100%;min-height:56px;font-size:20px">Let's play!</button>
+      <p class="small muted" style="margin:12px 0 0">Your teacher gives you your username and PIN.</p></form>
+    <p class="small" style="margin:24px 0 8px;font-weight:800;text-align:center">Try a demo student</p>
+    <div class="demo">${DEMO_BTNS('student')}</div>
+  </div></div>`;
+  bindLogin();
+}
+function viewTeacherLogin(){
+  app.innerHTML = `<header class="top"><div class="logo">Quiz<b>Beat</b></div>${SCHOOL}<span class="grow"></span><button class="sm ghost" data-go="" style="color:var(--chalk);border-color:rgba(255,255,255,.45)">← Back</button></header>
+    <main class="main" style="max-width:520px">
+      <h1 style="font-size:36px">Teacher login</h1><p class="muted" style="margin:6px 0 18px">教师登录 · Log masuk guru. Create quizzes, manage students and see results.</p>
+      <form class="card" id="lf" autocomplete="off" style="box-shadow:none;border:2px solid var(--line)">
+        <label for="lu">Username</label><input id="lu" autocapitalize="none" spellcheck="false" required>
+        <div style="height:12px"></div><label for="lp">Password</label><input id="lp" type="password" required>
+        <p class="err" id="le"></p><button class="pri" style="width:100%">Log in to dashboard</button></form>
+      <p class="small" style="margin:22px 0 8px;font-weight:800">Try a demo account</p>
+      <div class="tdemo">${DEMO_BTNS('teacher')}</div>
+    </main>`;
+  bindLogin();
 }
 
 // ===================== Student home & play =====================
@@ -339,7 +395,7 @@ async function viewHome(){
   try{ const list = await api('qb_student_quizzes');
     $('#qc').innerHTML = list.length ? list.map(q=>{ const left = teacher ? 1 : q.max_attempts-q.attempts_used;
       return `<div class="qcard"><h3>${esc(q.title)}</h3><p class="small" style="margin:0">${esc(q.description)}</p>
-      <p class="small" style="margin:0">${q.question_count} questions · by ${esc(q.teacher)}</p>
+      <p class="small" style="margin:0">${q.question_count} questions${q.quiz_minutes?` · <b>${q.quiz_minutes} min</b> time limit`:''} · by ${esc(q.teacher)}</p>
       <p class="small" style="margin:0"><b>${q.best_score!=null?'Best score: '+q.best_score.toLocaleString():'Not played yet'}</b>${teacher?'':' · '+Math.max(left,0)+' of '+q.max_attempts+' tries left'}</p>
       <button class="acc" data-play="${esc(q.id)}" ${left<=0?'disabled':''}>${left<=0?'No tries left':'Play'}</button></div>`; }).join('')
       : '<p>No quizzes for you yet. Check back soon.</p>';
@@ -348,7 +404,7 @@ async function viewHome(){
 }
 async function startPlay(qid){
   Snd.init(); Snd.sfx('click');
-  try{ const r = await api('qb_start_attempt',{p_quiz:qid}); S.play = {...r, idx:0, score:0, streak:0, log:[]}; }
+  try{ const r = await api('qb_start_attempt',{p_quiz:qid}); S.play = {...r, idx:0, score:0, streak:0, log:[], endsAt: r.quiz_minutes ? 0 : null}; }
   catch(x){ return toast(x.message); }
   // 3-2-1 countdown
   Snd.start('lobby'); let n=3;
@@ -356,21 +412,27 @@ async function startPlay(qid){
      <p class="pill" style="display:inline-block">${esc(S.play.title)}</p><p style="margin:20px 0 0">${S.play.questions.length} questions. Answer fast for more points!</p>
      <div class="big pop" style="margin-top:20px">${n||'Go!'}</div></div></div>`;
   draw(); Snd.sfx('tick');
-  S.timerI = setInterval(()=>{ n--; draw(); Snd.sfx(n?'tick':'go'); if(n<0){ clearInterval(S.timerI); Snd.stop(); showQ(); } },900);
+  S.timerI = setInterval(()=>{ n--; draw(); Snd.sfx(n?'tick':'go'); if(n<0){ clearInterval(S.timerI); Snd.stop(); startClock(); showQ(); } },900);
 }
+const fmtClock = ms => { const t=Math.max(0,Math.ceil(ms/1000)); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); };
+const clockHtml = () => { const P=S.play; if(!P||!P.endsAt) return ''; const left=P.endsAt-Date.now(), tot=P.quiz_minutes*60000;
+  return `<div class="qclock ${left<60000?'low':''}" id="qclock"><span>Quiz time left</span><b id="qcl">${fmtClock(left)}</b><i><em id="qcb" style="width:${Math.max(0,100*left/tot)}%"></em></i></div>`; };
+function startClock(){ const P=S.play; clearInterval(S.quizI); if(!P.quiz_minutes) return; P.endsAt=Date.now()+P.quiz_minutes*60000;
+  S.quizI=setInterval(()=>{ const left=P.endsAt-Date.now(), el=$('#qcl'); if(el){ el.textContent=fmtClock(left); $('#qcb').style.width=Math.max(0,100*left/(P.quiz_minutes*60000))+'%'; $('#qclock').classList.toggle('low',left<60000); }
+    if(left<=0){ clearInterval(S.quizI); cancelAnimationFrame(S.raf); clearTimeout(S.autoT); Snd.stop(); P.timeUp=true; finish(); } },500); }
 function showQ(){
   const P=S.play, q=P.questions[P.idx], lim=q.time_limit*1000;
   app.innerHTML = `<div class="stage"><div class="wrap">
-    <div class="hud"><span class="pill">${P.idx+1} / ${P.questions.length}</span><span class="pill" id="sec">${q.time_limit}</span>
+    <div class="hud"><span class="pill">${P.idx+1} / ${P.questions.length}</span><span class="pill" id="sec">${q.time_limit}s</span>
       <span class="pill">${P.score.toLocaleString()} pts</span>${muteBtn()}</div>
-    <div class="qtext pop">${esc(q.text)}${q.points===2000?'<div class="small" style="color:var(--c3)">Double points!</div>':''}${q.points===0?'<div class="small muted">Warm-up, no points</div>':''}</div>
+    ${clockHtml()}<div class="qtext pop">${esc(q.text)}${q.points===2000?'<div class="small" style="color:var(--c3)">Double points!</div>':''}${q.points===0?'<div class="small muted">Warm-up, no points</div>':''}</div>
     <div class="timer" id="tm"><i></i></div><div style="height:14px"></div>
     <div class="tiles">${q.choices.map((c,i)=>`<button class="tile t${i}" data-c="${i}">${SHAPES[i]}<span>${esc(c)}</span></button>`).join('')}</div>
   </div></div>`;
   Snd.start('play');
   const t0=performance.now(), bar=$('#tm i'), sec=$('#sec'); let done=false, lastS=-1;
   const tick=()=>{ if(done) return; const el=performance.now()-t0, left=Math.max(0,lim-el), s=Math.ceil(left/1000);
-    bar.style.transform=`scaleX(${left/lim})`; if(s!==lastS){ sec.textContent=s; lastS=s; if(s<=5){ $('#tm').classList.add('low'); Snd.urgent=true; } }
+    bar.style.transform=`scaleX(${left/lim})`; if(s!==lastS){ sec.textContent=s+'s'; lastS=s; if(s<=5){ $('#tm').classList.add('low'); Snd.urgent=true; } }
     if(left<=0) return pick(null); S.raf=requestAnimationFrame(tick); };
   S.raf=requestAnimationFrame(tick);
   const pick = async c=>{ if(done) return; done=true; cancelAnimationFrame(S.raf); Snd.stop(); const ms=Math.round(performance.now()-t0);
@@ -382,7 +444,7 @@ function showQ(){
 function feedback(r, c){
   const P=S.play, last=P.idx===P.questions.length-1, q=P.questions[P.idx];
   const head = r.correct ? 'Correct!' : (c==null ? 'Time\'s up!' : 'Not quite');
-  app.innerHTML = `<div class="stage" style="background:${r.correct?'radial-gradient(circle at 50% 30%,#2fb56c,#16733f)':'radial-gradient(circle at 50% 30%,#e86a6d,#a8282c)'}"><div class="wrap feedback">
+  app.innerHTML = `<div class="stage" style="background:${r.correct?'radial-gradient(circle at 50% 30%,#2fb56c,#16733f)':'radial-gradient(circle at 50% 30%,#e86a6d,#a8282c)'}"><div class="wrap feedback" style="max-width:560px">${clockHtml()}
     <div class="disp pop">${head}</div>
     ${r.correct?`<p class="big pop" style="margin:16px 0 0">+${r.points.toLocaleString()}</p>${r.bonus?`<p class="pill" style="display:inline-block">Streak ${r.streak}: +${r.bonus} bonus</p>`:''}`
       : (r.correct_choice!=null?`<p style="font-size:22px;margin:18px 0 0">The answer was <b>${esc(q.choices[r.correct_choice])}</b></p>`:'<p style="font-size:20px">Keep going, you can do it.</p>')}
@@ -392,9 +454,9 @@ function feedback(r, c){
   $('#nx').onclick=go; $('#nx').focus(); S.autoT=setTimeout(go, 6000);
 }
 async function finish(){
-  const P=S.play; let r; try{ r = await api('qb_finish_attempt',{p_attempt:P.attempt_id}); }catch(x){ r={score:P.score,correct:P.log.filter(l=>l.correct).length,total:P.questions.length,rank:null,players:null}; }
+  const P=S.play; if(P.finishing) return; P.finishing=true; clearInterval(S.quizI); clearTimeout(S.autoT); let r; try{ r = await api('qb_finish_attempt',{p_attempt:P.attempt_id}); }catch(x){ r={score:P.score,correct:P.log.filter(l=>l.correct).length,total:P.questions.length,rank:null,players:null}; }
   Snd.sfx('end'); const pct=Math.round(100*r.correct/(r.total||1));
-  const msg = pct===100?'Perfect score!':pct>=80?'Brilliant work!':pct>=50?'Nice effort!':'Good try, practice makes perfect!';
+  const msg = P.timeUp ? 'Time\'s up! Well done for trying.' : pct===100?'Perfect score!':pct>=80?'Brilliant work!':pct>=50?'Nice effort!':'Good try, practice makes perfect!';
   app.innerHTML = `<div class="stage"><canvas class="confetti" id="cf"></canvas><div class="wrap" style="text-align:center">
     <p class="pill" style="display:inline-block">${esc(P.title)}</p><h1 class="pop" style="font-size:clamp(36px,6vw,56px);margin-top:18px">${msg}</h1>
     <div class="big" style="margin-top:12px;color:var(--acc)">${r.score.toLocaleString()}</div><p style="margin:0;font-size:20px">points</p>
@@ -438,7 +500,7 @@ const blankQ = () => ({text:'', choices:['','','',''], correct:0, time_limit:20,
 async function openEditor(id, scan){
   S.view='quizzes';
   if(id){ try{ S.edit = await api('qb_get_quiz',{p_quiz:id}); }catch(x){ return toast(x.message); } }
-  else S.edit = {title:'', description:'', class_name:'All', published:false, max_attempts:3, show_answers:true, questions:scan?[]:[blankQ()]};
+  else S.edit = {title:'', description:'', class_name:'All', published:false, max_attempts:3, show_answers:true, quiz_minutes:0, questions:scan?[]:[blankQ()]};
   renderEditor(scan);
 }
 function renderEditor(scanOpen){
@@ -452,6 +514,7 @@ function renderEditor(scanOpen){
       <div><label for="ec">For class</label><input id="ec" value="${esc(E.class_name)}" placeholder="All, 2A, 2B…"></div>
       <div><label for="ea">Tries per student</label><select id="ea">${[1,2,3,5,10].map(n=>`<option ${+E.max_attempts===n?'selected':''}>${n}</option>`).join('')}</select></div>
       <div><label for="es">After each question</label><select id="es"><option value="1" ${E.show_answers?'selected':''}>Show the right answer</option><option value="0" ${!E.show_answers?'selected':''}>Hide answers (exam style)</option></select></div>
+      <div><label for="em">Whole quiz time limit</label><select id="em">${[[0,'No limit'],[5,'5 minutes'],[10,'10 minutes'],[15,'15 minutes'],[20,'20 minutes'],[30,'30 minutes'],[45,'45 minutes'],[60,'1 hour'],[90,'1.5 hours']].map(([v,l])=>`<option value="${v}" ${(+E.quiz_minutes||0)===v?'selected':''}>${l}</option>`).join('')}</select></div>
       <div><label for="ep">Status</label><select id="ep"><option value="0" ${!E.published?'selected':''}>Draft (hidden)</option><option value="1" ${E.published?'selected':''}>Live for students</option></select></div>
     </div></div>
     <div class="scan" style="margin-top:18px" id="scanBox">
@@ -468,15 +531,15 @@ function renderEditor(scanOpen){
     <div class="row" style="margin:22px 0 10px"><h2 class="grow" style="font-size:28px">Questions (${E.questions.length})</h2><button class="sm" id="pv" ${E.id?'':'disabled'} title="Save first">Preview as student</button></div>
     <div class="list" id="qs">${E.questions.map((q,i)=>qEditor(q,i)).join('')}</div>
     <div class="row" style="margin-top:14px"><button class="acc" id="addq">+ Add question</button><span class="grow"></span><button class="pri" id="sv2">Save quiz</button></div>`);
-  const bindHead = ()=>{ E.title=$('#et').value; E.description=$('#ed').value; E.class_name=$('#ec').value; E.max_attempts=+$('#ea').value; E.show_answers=$('#es').value==='1'; E.published=$('#ep').value==='1'; };
-  ['#et','#ed','#ec','#ea','#es','#ep'].forEach(s=>$(s).addEventListener('change',bindHead));
+  const bindHead = ()=>{ E.title=$('#et').value; E.description=$('#ed').value; E.class_name=$('#ec').value; E.max_attempts=+$('#ea').value; E.show_answers=$('#es').value==='1'; E.published=$('#ep').value==='1'; E.quiz_minutes=+$('#em').value; };
+  ['#et','#ed','#ec','#ea','#es','#ep','#em'].forEach(s=>$(s).addEventListener('change',bindHead));
   $('#bk').onclick=()=>route('quizzes');
   $('#addq').onclick=()=>{ bindHead(); E.questions.push(blankQ()); renderEditor(); $('#qs').lastElementChild?.scrollIntoView({behavior:'smooth',block:'center'}); };
   $('#scanT').onclick=()=>{ $('#scanBody').classList.toggle('hide'); $('#scanT').textContent=$('#scanBody').classList.contains('hide')?'Open':'Hide'; };
   $('#pv').onclick=()=>route('play');
   const save = async()=>{ bindHead(); const flagged=E.questions.filter(q=>q.flag).length;
     try{ const id = await api('qb_save_quiz',{p_quiz:{...E, questions:E.questions.map(q=>{ const ch=q.choices.map(c=>c.trim()).filter(Boolean); const corr=ch.indexOf(q.choices[q.correct]?.trim()); return {id:q.id, text:q.text, choices:ch, correct:corr<0?99:corr, time_limit:q.time_limit, points:q.points}; })}});
-      const fl=E.questions.map(q=>q.flag?{flag:true,unsure:q.unsure}:null); S.edit = await api('qb_get_quiz',{p_quiz:id}); S.edit.questions.forEach((q,i)=>fl[i]&&Object.assign(q,fl[i])); renderEditor(); toast(flagged?`Saved. ${flagged} scanned question(s) still marked yellow: please check them.`:'Saved'); }
+      await api('qb_set_quiz_timer',{p_quiz:id,p_minutes:+E.quiz_minutes||0}); const fl=E.questions.map(q=>q.flag?{flag:true,unsure:q.unsure}:null); S.edit = await api('qb_get_quiz',{p_quiz:id}); S.edit.questions.forEach((q,i)=>fl[i]&&Object.assign(q,fl[i])); renderEditor(); toast(flagged?`Saved. ${flagged} scanned question(s) still marked yellow: please check them.`:'Saved'); }
     catch(x){ toast(x.message); } };
   $('#sv').onclick=save; $('#sv2').onclick=save;
   if(E.id) $('#del').onclick=()=>{ const b=$('#del'); if(b.dataset.sure){ api('qb_delete_quiz',{p_quiz:E.id}).then(()=>{ toast('Quiz deleted'); route('quizzes'); }).catch(x=>toast(x.message)); } else { b.dataset.sure=1; b.textContent='Tap again to delete'; setTimeout(()=>{ b.textContent='Delete quiz'; delete b.dataset.sure; },3000); } };
@@ -596,6 +659,7 @@ async function viewPeople(){
   }catch(x){ $('#pl').innerHTML=`<p class="err">${esc(x.message)}</p>`; }
 }
 
+window.addEventListener('hashchange',()=>{ if(!S.user) route(); });
 boot();
 }
 </script>
