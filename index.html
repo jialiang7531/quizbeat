@@ -172,7 +172,7 @@ async function remote(name, args){
 // ===================== Backend: demo (this browser only) =====================
 const L = (() => {
   let db;
-  const save = () => store.set('qb_demo3', JSON.stringify(db));
+  const save = () => store.set('qb_demo4', JSON.stringify(db));
   const err = m => { const e=new Error(m); throw e; };
   function seed(){
     const now = Date.now();
@@ -186,7 +186,7 @@ const L = (() => {
       Q('Mei Ling ___ nasi lemak for breakfast yesterday.',['eat','eats','ate','eating'],2),Q('What is the opposite of "tall"?',['big','short','thin','long'],1,15),
       Q('___ is your birthday? It is on 5 May.',['What','Who','When','Where'],2),Q('Which sentence is correct?',["She don't like rain.","She doesn't like rain.","She not like rain.","She doesn't likes rain."],1,25),
       Q('Which word means the same as "glad"?',['angry','happy','tired','scared'],1,15),Q('Read: On Sports Day at SJKC Yeong Seng, Wei Jie ran very fast and won the 100-metre race. His classmates cheered loudly. What did Wei Jie win?',['the spelling contest','the 100-metre race','the drawing contest','the long jump'],1,30,2000)];
-    db = {users, sessions:{}, quizzes:[{id:qid, owner_id:users[1].id, title:'English Year 4: Grammar and Vocabulary', description:'10 questions for Year 4 pupils of SJKC Yeong Seng', class_name:'All', published:true, max_attempts:3, show_answers:true, quiz_minutes:30, updated_at:now}], questions, attempts:[], answers:[]};
+    db = {users, sessions:{}, quizzes:[{id:qid, owner_id:users[1].id, title:'English Year 4: Grammar and Vocabulary', description:'10 questions for Year 4 pupils of SJKC Yeong Seng', class_name:'All', published:true, max_attempts:3, unlimited_tries:true, show_answers:true, quiz_minutes:30, updated_at:now}], questions, attempts:[], answers:[]};
     // sample results from three students so the teacher view has something to show
     [[users[4],[1,1,2,0,2,1,2,1,1,1],[5,7,4,6,9,3,5,8,4,14]],[users[5],[1,1,0,0,2,1,0,1,1,1],[8,12,6,5,14,7,6,15,5,20]],[users[6],[0,1,2,1,1,1,2,0,1,1],[11,9,3,10,12,4,9,10,6,18]]].forEach(([u,picks,secs],k)=>{
       const a = {id:uid(), quiz_id:qid, student_id:u.id, started_at:now-86400000*(k+1), finished_at:now-86400000*(k+1)+180000, score:0, correct_count:0, total:10, streak:0};
@@ -201,7 +201,7 @@ const L = (() => {
     if(ok){ a.streak++; pts = Math.round(q.points*(0.5+0.5*(1-t/(q.time_limit*1000)))); if(q.points>0) bonus = Math.min(a.streak-1,5)*100; pts+=bonus; } else a.streak=0;
     a.score += pts; a.correct_count += ok?1:0; return {ok, pts, bonus, t};
   }
-  try{ db = JSON.parse(store.get('qb_demo3')) }catch(e){}
+  try{ db = JSON.parse(store.get('qb_demo4')) }catch(e){}
   if(!db || !db.users) seed();
   const uj = u => ({id:u.id, username:u.username, display_name:u.display_name, role:u.role, class_name:u.class_name});
   function me(token, roles){ const id = db.sessions[token]; const u = db.users.find(x=>x.id===id && x.active); if(!u) err('Please log in again'); if(roles && !roles.includes(u.role)) err('Not allowed for your role'); return u; }
@@ -242,12 +242,18 @@ const L = (() => {
         questions: qs(p_quiz).map(x=>{ const an=db.answers.filter(n=>n.question_id===x.id&&aids.has(n.attempt_id)); return {id:x.id,text:x.text,choices:x.choices,correct:x.correct,answered:an.length,right:an.filter(n=>n.is_correct).length,picks:x.choices.map((c,i)=>an.filter(n=>n.choice===i).length),avg_ms:an.length?Math.round(an.reduce((s,n)=>s+n.time_ms,0)/an.length):null}; }),
         not_started: db.users.filter(s=>s.role==='student'&&s.active&&(q.class_name==='All'||s.class_name===q.class_name)&&!db.attempts.some(a=>a.quiz_id===p_quiz&&a.student_id===s.id&&a.finished_at)).map(s=>s.display_name).sort() }; },
     qb_student_quizzes({p_token}){ const u=me(p_token); return db.quizzes.filter(q=>q.published&&(q.class_name==='All'||q.class_name===u.class_name||u.role!=='student')).map(q=>{ const mine=db.attempts.filter(a=>a.quiz_id===q.id&&a.student_id===u.id); const f=mine.filter(a=>a.finished_at);
-      return {id:q.id,title:q.title,description:q.description,teacher:db.users.find(x=>x.id===q.owner_id)?.display_name,max_attempts:q.max_attempts,quiz_minutes:q.quiz_minutes||0,question_count:qs(q.id).length,attempts_used:mine.length,best_score:f.length?Math.max(...f.map(a=>a.score)):null}; }); },
+      return {id:q.id,title:q.title,description:q.description,teacher:db.users.find(x=>x.id===q.owner_id)?.display_name,max_attempts:q.max_attempts,unlimited_tries:!!q.unlimited_tries,in_progress:mine.some(a=>!a.finished_at&&(!q.quiz_minutes||Date.now()<a.started_at+q.quiz_minutes*60000)),quiz_minutes:q.quiz_minutes||0,question_count:qs(q.id).length,attempts_used:mine.length,best_score:f.length?Math.max(...f.map(a=>a.score)):null}; }); },
     qb_start_attempt({p_token,p_quiz}){ const u=me(p_token); const q=db.quizzes.find(x=>x.id===p_quiz&&x.published); if(!q) err('Quiz not available');
       if(u.role==='student'&&q.class_name!=='All'&&q.class_name!==u.class_name) err('This quiz is not for your class');
-      if(u.role==='student'&&db.attempts.filter(a=>a.quiz_id===q.id&&a.student_id===u.id).length>=q.max_attempts) err('No attempts left for this quiz');
-      const a={id:uid(),quiz_id:q.id,student_id:u.id,started_at:Date.now(),finished_at:null,score:0,correct_count:0,total:qs(q.id).length,streak:0}; db.attempts.push(a); save();
-      return {attempt_id:a.id,title:q.title,quiz_minutes:q.quiz_minutes||0,questions:qs(q.id).map(x=>({id:x.id,text:x.text,choices:x.choices,time_limit:x.time_limit,points:x.points}))}; },
+      const mine=db.attempts.filter(a=>a.quiz_id===q.id&&a.student_id===u.id), done=a=>new Set(db.answers.filter(n=>n.attempt_id===a.id).map(n=>n.question_id));
+      let a=mine.filter(x=>!x.finished_at).sort((x,y)=>y.started_at-x.started_at)[0];
+      mine.forEach(x=>{ if(!x.finished_at && (x!==a || (q.quiz_minutes && Date.now()>x.started_at+q.quiz_minutes*60000) || done(x).size>=qs(q.id).length)) x.finished_at=Date.now(); });
+      if(!a||a.finished_at){ if(u.role==='student'&&!q.unlimited_tries&&mine.length>=q.max_attempts) err('No tries left for this quiz');
+        a={id:uid(),quiz_id:q.id,student_id:u.id,started_at:Date.now(),finished_at:null,score:0,correct_count:0,total:qs(q.id).length,streak:0}; db.attempts.push(a); }
+      save(); const d=done(a);
+      return {attempt_id:a.id,title:q.title,quiz_minutes:q.quiz_minutes||0,seconds_left:q.quiz_minutes?Math.max(0,Math.round((a.started_at+q.quiz_minutes*60000-Date.now())/1000)):null,score:a.score,streak:a.streak,answered:d.size,total:qs(q.id).length,
+        questions:qs(q.id).filter(x=>!d.has(x.id)).map(x=>({id:x.id,text:x.text,choices:x.choices,time_limit:x.time_limit,points:x.points}))}; },
+    qb_set_quiz_tries({p_token,p_quiz,p_unlimited}){ const u=me(p_token,['admin','teacher']); if(!canQ(u,p_quiz)) err('Not your quiz'); db.quizzes.find(q=>q.id===p_quiz).unlimited_tries=!!p_unlimited; save(); },
     qb_answer({p_token,p_attempt,p_question,p_choice,p_time_ms}){ const u=me(p_token); const a=db.attempts.find(x=>x.id===p_attempt&&x.student_id===u.id); if(!a||a.finished_at) err('This attempt is closed');
       const qm=db.quizzes.find(x=>x.id===a.quiz_id).quiz_minutes||0; if(qm>0 && Date.now()>a.started_at+qm*60000+30000) err('Time is up for this quiz');
       const q=db.questions.find(x=>x.id===p_question&&x.quiz_id===a.quiz_id); if(!q) err('Unknown question'); if(db.answers.some(n=>n.attempt_id===a.id&&n.question_id===q.id)) err('Already answered');
@@ -393,18 +399,18 @@ async function viewHome(){
     <div class="qcards" id="qc"><p>Loading quizzes…</p></div></div></div>`;
   $('#out').onclick=logout; if(teacher) $('#back').onclick=()=>route('quizzes');
   try{ const list = await api('qb_student_quizzes');
-    $('#qc').innerHTML = list.length ? list.map(q=>{ const left = teacher ? 1 : q.max_attempts-q.attempts_used;
+    $('#qc').innerHTML = list.length ? list.map(q=>{ const left = (teacher||q.unlimited_tries) ? Infinity : q.max_attempts-q.attempts_used;
       return `<div class="qcard"><h3>${esc(q.title)}</h3><p class="small" style="margin:0">${esc(q.description)}</p>
       <p class="small" style="margin:0">${q.question_count} questions${q.quiz_minutes?` · <b>${q.quiz_minutes} min</b> time limit`:''} · by ${esc(q.teacher)}</p>
-      <p class="small" style="margin:0"><b>${q.best_score!=null?'Best score: '+q.best_score.toLocaleString():'Not played yet'}</b>${teacher?'':' · '+Math.max(left,0)+' of '+q.max_attempts+' tries left'}</p>
-      <button class="acc" data-play="${esc(q.id)}" ${left<=0?'disabled':''}>${left<=0?'No tries left':'Play'}</button></div>`; }).join('')
+      <p class="small" style="margin:0"><b>${q.best_score!=null?'Best score: '+q.best_score.toLocaleString():'Not played yet'}</b>${teacher?'':(q.unlimited_tries?' · Unlimited tries':' · '+Math.max(left,0)+' of '+q.max_attempts+' tries left')}</p>
+      <button class="acc" data-play="${esc(q.id)}" ${left<=0&&!q.in_progress?'disabled':''}>${q.in_progress?'Continue':left<=0?'No tries left':'Play'}</button></div>`; }).join('')
       : '<p>No quizzes for you yet. Check back soon.</p>';
     app.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>startPlay(b.dataset.play));
   }catch(x){ $('#qc').innerHTML = `<p class="err">${esc(x.message)}</p>`; }
 }
 async function startPlay(qid){
   Snd.init(); Snd.sfx('click');
-  try{ const r = await api('qb_start_attempt',{p_quiz:qid}); S.play = {...r, idx:0, score:0, streak:0, log:[], endsAt: r.quiz_minutes ? 0 : null}; }
+  try{ const r = await api('qb_start_attempt',{p_quiz:qid}); S.play = {...r, idx:0, score:r.score||0, streak:r.streak||0, offset:r.answered||0, total:r.total||r.questions.length, log:[], endsAt:null}; if(!S.play.questions.length) return finish(); if(r.answered) toast('Welcome back! Carrying on from question '+(r.answered+1)+'.'); }
   catch(x){ return toast(x.message); }
   // 3-2-1 countdown
   Snd.start('lobby'); let n=3;
@@ -417,13 +423,13 @@ async function startPlay(qid){
 const fmtClock = ms => { const t=Math.max(0,Math.ceil(ms/1000)); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); };
 const clockHtml = () => { const P=S.play; if(!P||!P.endsAt) return ''; const left=P.endsAt-Date.now(), tot=P.quiz_minutes*60000;
   return `<div class="qclock ${left<60000?'low':''}" id="qclock"><span>Quiz time left</span><b id="qcl">${fmtClock(left)}</b><i><em id="qcb" style="width:${Math.max(0,100*left/tot)}%"></em></i></div>`; };
-function startClock(){ const P=S.play; clearInterval(S.quizI); if(!P.quiz_minutes) return; P.endsAt=Date.now()+P.quiz_minutes*60000;
+function startClock(){ const P=S.play; clearInterval(S.quizI); if(!P.quiz_minutes) return; P.endsAt=Date.now()+(P.seconds_left!=null?P.seconds_left*1000:P.quiz_minutes*60000);
   S.quizI=setInterval(()=>{ const left=P.endsAt-Date.now(), el=$('#qcl'); if(el){ el.textContent=fmtClock(left); $('#qcb').style.width=Math.max(0,100*left/(P.quiz_minutes*60000))+'%'; $('#qclock').classList.toggle('low',left<60000); }
     if(left<=0){ clearInterval(S.quizI); cancelAnimationFrame(S.raf); clearTimeout(S.autoT); Snd.stop(); P.timeUp=true; finish(); } },500); }
 function showQ(){
   const P=S.play, q=P.questions[P.idx], lim=q.time_limit*1000;
   app.innerHTML = `<div class="stage"><div class="wrap">
-    <div class="hud"><span class="pill">${P.idx+1} / ${P.questions.length}</span><span class="pill" id="sec">${q.time_limit}s</span>
+    <div class="hud"><span class="pill">${(P.offset||0)+P.idx+1} / ${P.total||P.questions.length}</span><span class="pill" id="sec">${q.time_limit}s</span>
       <span class="pill">${P.score.toLocaleString()} pts</span>${muteBtn()}</div>
     ${clockHtml()}<div class="qtext pop">${esc(q.text)}${q.points===2000?'<div class="small" style="color:var(--c3)">Double points!</div>':''}${q.points===0?'<div class="small muted">Warm-up, no points</div>':''}</div>
     <div class="timer" id="tm"><i></i></div><div style="height:14px"></div>
@@ -500,7 +506,7 @@ const blankQ = () => ({text:'', choices:['','','',''], correct:0, time_limit:20,
 async function openEditor(id, scan){
   S.view='quizzes';
   if(id){ try{ S.edit = await api('qb_get_quiz',{p_quiz:id}); }catch(x){ return toast(x.message); } }
-  else S.edit = {title:'', description:'', class_name:'All', published:false, max_attempts:3, show_answers:true, quiz_minutes:0, questions:scan?[]:[blankQ()]};
+  else S.edit = {title:'', description:'', class_name:'All', published:false, max_attempts:3, unlimited_tries:true, show_answers:true, quiz_minutes:0, questions:scan?[]:[blankQ()]};
   renderEditor(scan);
 }
 function renderEditor(scanOpen){
@@ -512,7 +518,7 @@ function renderEditor(scanOpen){
       <div style="grid-column:1/-1"><label for="et">Title</label><input id="et" value="${esc(E.title)}" placeholder="e.g. Chapter 3: Fractions"></div>
       <div style="grid-column:1/-1"><label for="ed">Short description</label><input id="ed" value="${esc(E.description)}"></div>
       <div><label for="ec">For class</label><input id="ec" value="${esc(E.class_name)}" placeholder="All, 2A, 2B…"></div>
-      <div><label for="ea">Tries per student</label><select id="ea">${[1,2,3,5,10].map(n=>`<option ${+E.max_attempts===n?'selected':''}>${n}</option>`).join('')}</select></div>
+      <div><label for="ea">Tries per student</label><select id="ea"><option value="0" ${E.unlimited_tries?'selected':''}>Unlimited</option>${[1,2,3,5,10].map(n=>`<option value="${n}" ${!E.unlimited_tries&&+E.max_attempts===n?'selected':''}>${n}</option>`).join('')}</select></div>
       <div><label for="es">After each question</label><select id="es"><option value="1" ${E.show_answers?'selected':''}>Show the right answer</option><option value="0" ${!E.show_answers?'selected':''}>Hide answers (exam style)</option></select></div>
       <div><label for="em">Whole quiz time limit</label><select id="em">${[[0,'No limit'],[5,'5 minutes'],[10,'10 minutes'],[15,'15 minutes'],[20,'20 minutes'],[30,'30 minutes'],[45,'45 minutes'],[60,'1 hour'],[90,'1.5 hours']].map(([v,l])=>`<option value="${v}" ${(+E.quiz_minutes||0)===v?'selected':''}>${l}</option>`).join('')}</select></div>
       <div><label for="ep">Status</label><select id="ep"><option value="0" ${!E.published?'selected':''}>Draft (hidden)</option><option value="1" ${E.published?'selected':''}>Live for students</option></select></div>
@@ -531,7 +537,7 @@ function renderEditor(scanOpen){
     <div class="row" style="margin:22px 0 10px"><h2 class="grow" style="font-size:28px">Questions (${E.questions.length})</h2><button class="sm" id="pv" ${E.id?'':'disabled'} title="Save first">Preview as student</button></div>
     <div class="list" id="qs">${E.questions.map((q,i)=>qEditor(q,i)).join('')}</div>
     <div class="row" style="margin-top:14px"><button class="acc" id="addq">+ Add question</button><span class="grow"></span><button class="pri" id="sv2">Save quiz</button></div>`);
-  const bindHead = ()=>{ E.title=$('#et').value; E.description=$('#ed').value; E.class_name=$('#ec').value; E.max_attempts=+$('#ea').value; E.show_answers=$('#es').value==='1'; E.published=$('#ep').value==='1'; E.quiz_minutes=+$('#em').value; };
+  const bindHead = ()=>{ E.title=$('#et').value; E.description=$('#ed').value; E.class_name=$('#ec').value; E.unlimited_tries=$('#ea').value==='0'; if(!E.unlimited_tries) E.max_attempts=+$('#ea').value; E.show_answers=$('#es').value==='1'; E.published=$('#ep').value==='1'; E.quiz_minutes=+$('#em').value; };
   ['#et','#ed','#ec','#ea','#es','#ep','#em'].forEach(s=>$(s).addEventListener('change',bindHead));
   $('#bk').onclick=()=>route('quizzes');
   $('#addq').onclick=()=>{ bindHead(); E.questions.push(blankQ()); renderEditor(); $('#qs').lastElementChild?.scrollIntoView({behavior:'smooth',block:'center'}); };
@@ -539,7 +545,7 @@ function renderEditor(scanOpen){
   $('#pv').onclick=()=>route('play');
   const save = async()=>{ bindHead(); const flagged=E.questions.filter(q=>q.flag).length;
     try{ const id = await api('qb_save_quiz',{p_quiz:{...E, questions:E.questions.map(q=>{ const ch=q.choices.map(c=>c.trim()).filter(Boolean); const corr=ch.indexOf(q.choices[q.correct]?.trim()); return {id:q.id, text:q.text, choices:ch, correct:corr<0?99:corr, time_limit:q.time_limit, points:q.points}; })}});
-      await api('qb_set_quiz_timer',{p_quiz:id,p_minutes:+E.quiz_minutes||0}); const fl=E.questions.map(q=>q.flag?{flag:true,unsure:q.unsure}:null); S.edit = await api('qb_get_quiz',{p_quiz:id}); S.edit.questions.forEach((q,i)=>fl[i]&&Object.assign(q,fl[i])); renderEditor(); toast(flagged?`Saved. ${flagged} scanned question(s) still marked yellow: please check them.`:'Saved'); }
+      await api('qb_set_quiz_timer',{p_quiz:id,p_minutes:+E.quiz_minutes||0}); try{ await api('qb_set_quiz_tries',{p_quiz:id,p_unlimited:!!E.unlimited_tries}); }catch(x){} const fl=E.questions.map(q=>q.flag?{flag:true,unsure:q.unsure}:null); S.edit = await api('qb_get_quiz',{p_quiz:id}); S.edit.questions.forEach((q,i)=>fl[i]&&Object.assign(q,fl[i])); renderEditor(); toast(flagged?`Saved. ${flagged} scanned question(s) still marked yellow: please check them.`:'Saved'); }
     catch(x){ toast(x.message); } };
   $('#sv').onclick=save; $('#sv2').onclick=save;
   if(E.id) $('#del').onclick=()=>{ const b=$('#del'); if(b.dataset.sure){ api('qb_delete_quiz',{p_quiz:E.id}).then(()=>{ toast('Quiz deleted'); route('quizzes'); }).catch(x=>toast(x.message)); } else { b.dataset.sure=1; b.textContent='Tap again to delete'; setTimeout(()=>{ b.textContent='Delete quiz'; delete b.dataset.sure; },3000); } };
