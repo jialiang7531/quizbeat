@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOCKUP · QuizBeat · SJKC Yeong Seng</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: a cheerful classroom game show; the teacher side is calm and tidy.
+IDEA: a bright game stage with confetti dust and crayon-bright answer tiles; the stage colour is a theme the user picks.
+PICTURE: the quiz itself: four big shaped tiles, a shrinking timer bar, the score.
+COLOUR and TYPE: themed stage (ocean, sunset, candy, galaxy, sunny, midnight), white text, crayon red/blue/yellow/purple; Baloo 2 + Nunito.
+LAYOUT: one centred stage column for students; a top bar plus wide workspace for teachers.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f6fa,#121420);--card:light-dark(#fff,#1c1f2e);--ink:light-dark(#1c1f2e,#e8eaf3);--mute:light-dark(#5c6275,#a3a9bd);
+--line:light-dark(#e1e4ee,#2e3346);--hi:#3b8cff;--board:#1f5fd1;--board2:#123a8a;--chalk:#fff;--acc:#ffc83d;
+--c0:#e5484d;--c1:#2f80ed;--c2:#f5b700;--c3:#8e44ad;--ok:#1f9d55;--bad:#e5484d}
+:root[data-skin=yeongseng]{--hi:#ff6b4a;--board:#d32f2f;--board2:#8e1616;--acc:#ffd400}
+:root[data-skin=sunset]{--hi:#ff8a5b;--board:#e8553a;--board2:#a5283b;--acc:#ffd23f}
+:root[data-skin=candy]{--hi:#ff8acb;--board:#e0479e;--board2:#9b2a78;--acc:#fff06a}
+:root[data-skin=galaxy]{--hi:#7a5cff;--board:#4b2bbd;--board2:#22145e;--acc:#3ee0d0}
+:root[data-skin=sunny]{--hi:#ffc93d;--board:#f08a24;--board2:#d0541b;--acc:#ffffff}
+:root[data-skin=midnight]{--hi:#3a4258;--board:#232838;--board2:#12141c;--acc:#ff5d8f}
+.school{display:inline-flex;align-items:center;gap:10px;background:rgba(0,0,0,.22);border-radius:999px;padding:6px 16px 6px 8px;font-weight:800}
+.school .bell{width:34px;height:34px;border-radius:50%;background:var(--acc);display:grid;place-items:center;flex:none}
+.top .school{background:transparent;padding:0;font-size:14px}.top .school .bell{width:26px;height:26px}
+.who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:760px;margin:0 auto;text-align:left}
+.who button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:24px;border-radius:22px;min-height:220px;box-shadow:0 8px 0 rgba(0,0,0,.2);transition:transform .1s}
+.who button:active{transform:translateY(4px);box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.whoS{background:var(--acc);color:#1b1b1b}.whoTch{background:#fff;color:#1c1f2e}
+.whoT{font-family:"Baloo 2";font-weight:800;font-size:clamp(28px,5vw,38px);line-height:1.05;margin-top:auto}
+.whoC{font-weight:800;font-size:16px;opacity:.8}.whoD{font-weight:600;font-size:15px;opacity:.75}
+.whoIco{width:52px;height:52px;border-radius:14px;background:var(--board);color:#fff;display:grid;place-items:center}
+.tdemo{display:grid;gap:8px}.tdemo button{text-align:left;font-weight:600;font-size:14px;background:var(--card);border:2px solid var(--line)}
+@media(max-width:560px){.who{grid-template-columns:minmax(0,1fr)}.who button{min-height:150px}}
+.skins{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.skins button{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:linear-gradient(135deg,var(--a),var(--b))}
+.top .skins{gap:5px}.top .skins button{width:24px;height:24px;border-width:2px}
+.skins button.on{border-color:#fff;box-shadow:0 0 0 3px rgba(0,0,0,.35)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:800;background:var(--line);color:var(--ink)}
+button.pri{background:var(--board);color:var(--chalk)}button.acc{background:var(--acc);color:#1b1b1b}
+button.ghost{background:transparent;border:2px solid var(--line)}button.sm{min-height:36px;padding:6px 12px;font-size:14px}
+button.danger{background:transparent;color:var(--bad);border:2px solid currentColor}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--card);min-height:44px}
+textarea{min-height:90px;resize:vertical}
+label{display:block;font-weight:800;font-size:14px;margin:0 0 4px}
+.hide{display:none!important}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1}
+.muted{color:var(--mute)}.small{font-size:14px}
+.err{color:var(--bad);font-weight:800;min-height:1.5em}
+/* stage */
+.stage{min-height:100vh;background:radial-gradient(ellipse at 30% 0%,var(--hi) 0,var(--board) 45%,var(--board2) 100%);color:var(--chalk);position:relative;overflow:hidden}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.18;
+background-image:radial-gradient(circle at 12% 22%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 78% 64%,#fff 0 1.2px,transparent 2px),radial-gradient(circle at 44% 84%,#fff 0 1px,transparent 2px);background-size:180px 160px,230px 210px,140px 190px}
+.wrap{position:relative;max-width:1000px;margin:0 auto;padding:clamp(16px,4vw,40px)}
+.logo{font-family:"Baloo 2";font-weight:800;font-size:clamp(40px,8vw,72px);letter-spacing:-1px;line-height:1}
+.logo b{color:var(--acc)}
+.shapes{display:flex;gap:8px}.shapes i{width:22px;height:22px;display:block}
+.card{background:var(--card);color:var(--ink);border-radius:18px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.banner{background:var(--acc);color:#1b1b1b;font-weight:800;font-size:14px;padding:6px 14px;text-align:center}
+/* login */
+.login{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center;min-height:calc(100vh - 40px)}
+.demo button{background:rgba(255,255,255,.12);color:var(--chalk);text-align:left;font-weight:600;font-size:14px;width:100%}
+.demo{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+@media(max-width:760px){.login{grid-template-columns:minmax(0,1fr);min-height:0}}
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{display:flex;align-items:center;gap:14px;min-height:clamp(84px,16vh,150px);padding:16px 20px;border-radius:16px;color:#fff;font-size:clamp(18px,2.6vw,26px);font-weight:800;text-align:left;box-shadow:0 6px 0 rgba(0,0,0,.25);transition:transform .08s,opacity .2s}
+.tile:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.tile svg{flex:none;width:44px;height:44px}
+.t0{background:var(--c0)}.t1{background:var(--c1)}.t2{background:var(--c2);color:#1b1b1b}.t3{background:var(--c3)}
+.tile.dim{opacity:.28}.tile.right{outline:5px solid #fff;outline-offset:-5px}
+@media(max-width:600px){.tiles{grid-template-columns:minmax(0,1fr)}.tile{min-height:68px}}
+.qtext{background:#fff;color:#1c1f2e;border-radius:16px;padding:clamp(16px,3vw,28px);font-family:"Baloo 2";font-weight:800;font-size:clamp(22px,3.6vw,38px);text-align:center;line-height:1.15;margin:14px 0}
+.timer{height:14px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden}
+.timer i{display:block;height:100%;background:var(--acc);width:100%;transform-origin:left}
+.timer.low i{background:var(--c0)}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:800}
+.pill{background:rgba(255,255,255,.14);border-radius:999px;padding:6px 14px;white-space:nowrap}
+.big{font-family:"Baloo 2";font-weight:800;font-size:clamp(48px,10vw,96px);line-height:1}
+.feedback{text-align:center;padding:14vh 10px 30px}
+.feedback .disp{font-size:clamp(36px,7vw,64px)}
+.pop{animation:pop .35s ease-out}@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+.qcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:18px}
+.qclock{display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:center;gap:4px 10px;margin:12px 0 0;background:rgba(0,0,0,.2);border-radius:14px;padding:8px 14px;font-weight:800}
+.qclock b{font-family:"Baloo 2";font-size:24px;font-variant-numeric:tabular-nums}.qclock i{grid-column:1/-1;height:6px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}
+.qclock em{display:block;height:100%;background:#fff;transition:width .5s linear}.qclock.low b{color:#ffd400}.qclock.low em{background:#ffd400}
+.qtext .pic{font-size:clamp(70px,16vw,120px);line-height:1.1;margin-bottom:6px;font-family:"Baloo 2","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.qtext .qt{white-space:pre-line}
+.pimg{display:block;margin:0 auto 8px;max-width:min(240px,62vw);max-height:min(190px,20vh);background:#fff;border-radius:10px;padding:6px}.pimg.sm{display:inline-block;vertical-align:middle;max-width:44px;max-height:36px;padding:0;margin:0}.pimg.xs{display:inline-block;vertical-align:middle;max-width:40px;max-height:32px;padding:0;margin:0 4px 0 0}
+.tabs{margin-top:18px;gap:8px}.row>h2.grow{flex:1 1 220px}.sheetwrap .sh-q{min-width:620px}
+.qdash{display:grid;gap:10px}.qd{display:grid;grid-template-columns:52px minmax(0,1fr) 120px;gap:12px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px}
+.qd-n{font-family:"Baloo 2",sans-serif;font-weight:800;font-size:22px}.qd-t>b{display:block;margin-bottom:2px}
+.rw{display:flex;height:26px;border-radius:8px;overflow:hidden;background:var(--line);margin-top:8px}.rw i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px;font-weight:800;color:#fff;white-space:nowrap}
+.rw .r{background:#1f9d55}.rw .w{background:#d64545}.key{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-left:6px}.key.ok{background:#1f9d55}.key.bad{background:#d64545}
+.qd-c{display:grid;gap:2px;text-align:right;font-weight:800}.okc{color:#1f9d55}.badc{color:#d64545}
+@media(max-width:600px){.qd{grid-template-columns:40px minmax(0,1fr)}.qd-c{grid-column:2;display:flex;gap:12px;text-align:left}}
+.sheetwrap{background:#fff;color:#111;border-radius:12px;border:2px solid var(--line);padding:clamp(12px,3vw,28px);overflow-x:auto;margin-top:10px}
+.sheet{color:#111;font-family:Inter,system-ui,sans-serif}.sheet h2{font-size:22px;margin:14px 0 10px}
+.sh-h{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:3px solid #c8102e;padding-bottom:10px}.sh-school{display:flex;gap:10px;align-items:center}.sh-bell{font-size:28px}.sh-school b{font-size:18px}.sh-date{font-size:12px;color:#555}
+.sh-top{display:flex;gap:16px;align-items:stretch;flex-wrap:wrap}.sh-info{flex:1 1 320px;border-collapse:collapse;font-size:14px}.sh-info th,.sh-info td{border:1px solid #bbb;padding:6px 8px;text-align:left}.sh-info th{background:#f3f3f3;font-weight:700;width:90px}
+.sh-score{min-width:130px;border:3px solid #111;border-radius:10px;display:grid;place-items:center;padding:8px 14px;text-align:center}.sh-score b{font-size:34px;line-height:1}.sh-score span{font-size:13px;font-weight:700}
+.sh-q{width:100%;border-collapse:collapse;font-size:13px;margin-top:14px}.sh-q th,.sh-q td{border:1px solid #bbb;padding:5px 7px;text-align:left;vertical-align:top}.sh-q th{background:#f3f3f3}
+.sh-q tr.ok .mk{color:#137a3e;font-weight:800;font-size:16px}.sh-q tr.bad .mk{color:#c62828;font-weight:800;font-size:16px}.sh-q tr.bad td:nth-child(3){color:#c62828}
+.sh-sign{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:28px;font-size:13px}
+#printArea{display:none}
+@media print{html.printing body>*:not(#printArea){display:none!important}html.printing #printArea{display:block}html.printing body{background:#fff!important}
+  .sheet{page-break-after:always;break-after:page}.sheet:last-child{page-break-after:auto;break-after:auto}.noprint{display:none!important}
+  .sh-q tr{break-inside:avoid}.qd{break-inside:avoid;border:1px solid #bbb}.rw .r,.rw .w,.key{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4;margin:12mm}}
+.bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}.bank span{border:2.5px solid #1c1f2e;border-radius:8px;padding:2px 14px;font-size:clamp(20px,3vw,28px);background:#fff;color:#1c1f2e;font-family:"Baloo 2",sans-serif}
+.pad{position:relative;margin:0 auto;background-color:#fff;border:4px solid #1c1f2e;border-radius:14px;box-shadow:0 6px 0 rgba(0,0,0,.25);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.pad canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.pad-letter{width:min(280px,72vw);height:min(280px,72vw);background-image:linear-gradient(transparent calc(62% - 1px),#c9cbe0 calc(62% - 1px),#c9cbe0 calc(62% + 1px),transparent calc(62% + 1px))}
+.pad-word{width:100%;height:210px;background-image:linear-gradient(transparent 32%,#dfe1ee 32%,#dfe1ee calc(32% + 2px),transparent calc(32% + 2px),transparent 70%,#9fa3c4 70%,#9fa3c4 calc(70% + 2px),transparent calc(70% + 2px))}
+.pad-line{width:100%;height:270px;background-image:repeating-linear-gradient(transparent 0 88px,#c9cbe0 88px 90px)}
+.padhint{position:absolute;inset:0;display:grid;place-items:center;color:#b4b7cc;font-size:20px;font-weight:800;pointer-events:none;text-align:center}
+.padbar{margin-top:14px}.padbar button{min-height:54px;font-size:18px}.padbar .ghost{color:inherit;border-color:rgba(255,255,255,.55)}
+.wrote{margin-top:16px}.wrote img{max-width:min(340px,82vw);max-height:180px;background:#fff;border-radius:12px;border:3px solid rgba(255,255,255,.8)}.wrote p{margin:8px 0 0;font-size:20px}.ipic{font-size:1.3em}
+.datebox{min-height:54px;display:flex;align-items:center;padding:0 14px;border-radius:10px;background:var(--line);font-size:20px;font-weight:800}
+.qcard{background:#fff;color:#1c1f2e;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.qcard h3{font-size:24px}
+.confetti{position:absolute;inset:0;pointer-events:none}
+/* teacher */
+.top{background:var(--board);color:var(--chalk);padding:10px max(4vw,14px);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.top .logo{font-size:30px}
+.top .nav{flex-basis:100%;flex-wrap:nowrap;overflow-x:auto;margin:0 -6px}.top .nav button{white-space:nowrap;min-height:40px;padding:8px 14px}
+footer .skins button{border-color:var(--line)}
+.row>h1.grow{flex:1 1 280px}
+@media(max-width:600px){.top{gap:8px 10px;padding:8px 14px}.top .logo{font-size:24px}.top .school{font-size:12px}.top .school .bell{width:22px;height:22px}.who2{display:none}.top .school span:not(.bell){max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row>h1.grow{font-size:30px!important}}
+.nav{display:flex;gap:6px;flex-wrap:wrap}
+.nav button{background:transparent;color:var(--chalk);font-weight:800}
+.nav button.on{background:rgba(255,255,255,.16)}
+.main{max-width:1180px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,14px)}
+.list{display:grid;gap:12px}
+.qz{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 16px}
+.badge{display:inline-block;font-size:13px;font-weight:800;padding:2px 10px;border-radius:999px;background:var(--line)}
+.badge.live{background:#d7f3e2;color:#14663a}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.stat{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px}
+.stat b{display:block;font-family:"Baloo 2";font-size:34px;line-height:1.1}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute)}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;min-width:60px}.bar i{display:block;height:100%;background:var(--ok)}
+.picks{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.picks span{font-size:13px;font-weight:800;padding:2px 8px;border-radius:8px;color:#fff}
+.qedit{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+.qedit.flag{border-color:var(--acc);box-shadow:0 0 0 3px rgba(245,183,0,.25)}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.choice{display:flex;gap:8px;align-items:center;border-left:8px solid;border-radius:10px;padding-left:6px}
+.choice input[type=radio]{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--ok)}
+.c0b{border-color:var(--c0)}.c1b{border-color:var(--c1)}.c2b{border-color:var(--c2)}.c3b{border-color:var(--c3)}
+.form2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.scan{border:2px dashed var(--line);border-radius:14px;padding:16px;display:grid;gap:10px;background:var(--card)}
+.scan img{max-height:220px;max-width:100%;border-radius:10px;object-fit:contain}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:800;z-index:9;max-width:90vw}
+.scroll{overflow-x:auto}
+@media(max-width:600px){.choices{grid-template-columns:minmax(0,1fr)}.qz{grid-template-columns:minmax(0,1fr)}
+ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{border:0;padding:3px 10px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-size:13px}}
+</style>
+</head>
+<body>
+<div id="banner" class="banner hide"></div>
+<div id="app"><div class="stage"><div class="wrap"><div class="logo">Quiz<b>Beat</b></div><p>Loading…</p></div></div></div>
+<div id="toast" class="toast hide" role="status"></div>
+<script>
+{
+// ===== Settings: fill these to connect the live database (Supabase). Empty = demo mode in this browser. =====
+const SUPABASE_URL = "";
+const SUPABASE_KEY = "";
+
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = { get(k){ try{ return localStorage.getItem(k) }catch(e){ return null } }, set(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,v) }catch(e){} } };
+const SHAPES = [
+  '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#fff"/></svg>',
+  '<svg viewBox="0 0 40 40"><path d="M20 5 36 34H4z" fill="#fff"/></svg>',
+  '<svg viewBox="0 0 40 40"><rect x="6" y="6" width="28" height="28" rx="3" fill="#1b1b1b"/></svg>',
+  '<svg viewBox="0 0 40 40"><path d="M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#fff"/></svg>'];
+const picHtml = (pic, cls) => /^img:/.test(pic) ? `<img class="${cls||''}" src="pics/${esc(pic.slice(4))}.webp" alt="">` : esc(pic);
+const splitPic = t => { t=String(t||'').replace(/^✍/,'').replace(/\n\[[^\]\n]*\]\s*$/,''); const m=t.match(/^([^|\n]{1,24})\|([\s\S]*)$/); return m?{pic:m[1].trim(),text:m[2].trim()}:{pic:'',text:t}; };
+// handwriting questions: text starts with ✍, optional word bank as a last line [a b c], choices = accepted answers (first = model answer, "~words" = must contain these words)
+const isW = q => /^✍/.test(String(q&&q.text||''));
+const wBank = t => { const m=String(t||'').match(/\n\[([^\]\n]*)\]\s*$/); return m?m[1].trim().split(/\s+/).filter(Boolean):[]; };
+const wAns = q => String(((q&&q.choices)||[])[0]||'').replace(/^~/,'');
+const normA = s => String(s||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+const wMatch = (cands, acc) => { for(const c of (cands||[]).slice(0,3)){ const n=normA(c); if(!n) continue; const nw=n.split(' ');
+  for(const a of acc||[]){ if(String(a).startsWith('~')){ const ws=normA(a.slice(1)).split(' ').filter(Boolean); if(ws.length&&ws.every(w=>nw.includes(w))) return c; } else if(n===normA(a)) return c; } } return null; };
+const wrongW = (q,i) => { const a=wAns(q), b=wBank(q.text).filter(x=>normA(x)!==normA(a)); if(b.length) return b[i%b.length]; if(a.length===1) return 'aeioubnrt'.replace(a,'')[i%8]; return a.split(' ').slice(0,-1).join(' ')||a.slice(0,-1); };
+const qLabel = t => { const p=splitPic(t); return (p.pic?`<span class="ipic">${picHtml(p.pic,"pimg sm")}</span> `:'')+esc(p.text).replace(/\n+/g,' '); };
+const COLORS = ['var(--c0)','var(--c1)','var(--c2)','var(--c3)'];
+let toastT;
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.remove('hide'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.add('hide'),3200); }
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id'+Math.random().toString(36).slice(2)+Date.now());
+
+// ===================== Backend: live (Supabase) =====================
+async function remote(name, args){
+  const r = await fetch(SUPABASE_URL.replace(/\/$/,'') + '/rest/v1/rpc/' + name, {
+    method:'POST', headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'},
+    body: JSON.stringify(args||{}) });
+  const txt = await r.text(); let data = null; try{ data = txt ? JSON.parse(txt) : null }catch(e){ data = txt }
+  if(!r.ok){ const e = new Error((data && data.message) || 'Server error'); e.code = data && data.code; throw e; }
+  return data;
+}
+
+// ===================== Backend: demo (this browser only) =====================
+const L = (() => {
+  let db;
+  const save = () => store.set('qb_mock1', JSON.stringify(db));
+  const err = m => { const e=new Error(m); throw e; };
+  function seed(){
+    const now = Date.now();
+    const U = (username, display_name, role, class_name, pin, active=true) => ({id:uid(), username, display_name, role, class_name, pin, active});
+    const users = [U('admin','School Admin','admin',null,'admin123'),U('tan','Teacher Tan','teacher',null,'tan123'),U('teacher','Teacher Lim','teacher',null,'teach123',false),
+      U('g.demo1','Lim Wei Jie','student','2A','x'),U('g.demo2','Nur Aisyah binti Ahmad','student','2A','x'),U('g.demo3','Kavin a/l Raj','student','2B','x')];
+    const qid = uid();
+    const questions = [["✍img:ular|Tulis huruf vokal berdasarkan gambar.", ["u", "u"], 0, 60], ["✍img:ayam|Tulis huruf vokal berdasarkan gambar.", ["a", "a"], 0, 60], ["✍img:oren|Tulis huruf vokal berdasarkan gambar.", ["o", "o"], 0, 60], ["✍img:epal|Tulis huruf vokal berdasarkan gambar.", ["e", "e"], 0, 60], ["✍img:ikan|Tulis huruf vokal berdasarkan gambar.", ["i", "i"], 0, 60], ["✍img:guli|Tulis huruf kecil berdasarkan gambar.\n[b j t g r]", ["g", "g"], 0, 60], ["✍img:bola|Tulis huruf kecil berdasarkan gambar.\n[b j t g r]", ["b", "b"], 0, 60], ["✍img:jam|Tulis huruf kecil berdasarkan gambar.\n[b j t g r]", ["j", "j"], 0, 60], ["✍img:roti|Tulis huruf kecil berdasarkan gambar.\n[b j t g r]", ["r", "r"], 0, 60], ["✍img:topi|Tulis huruf kecil berdasarkan gambar.\n[b j t g r]", ["t", "t"], 0, 60], ["✍R|Tulis huruf kecil bagi huruf besar R.", ["r", "r"], 0, 60], ["✍G|Tulis huruf kecil bagi huruf besar G.", ["g", "g"], 0, 60], ["✍H|Tulis huruf kecil bagi huruf besar H.", ["h", "h"], 0, 60], ["✍T|Tulis huruf kecil bagi huruf besar T.", ["t", "t"], 0, 60], ["✍N|Tulis huruf kecil bagi huruf besar N.", ["n", "n"], 0, 60], ["✍img:buku|bu ▢▢\nLengkapkan perkataan dengan suku kata yang betul.\n[li su ku]", ["ku", "buku"], 0, 60], ["✍img:sudu|▢▢ du\nLengkapkan perkataan dengan suku kata yang betul.\n[li su ku]", ["su", "sudu"], 0, 60], ["✍img:lima|▢▢ ma\nLengkapkan perkataan dengan suku kata yang betul.\n[li su ku]", ["li", "lima"], 0, 60], ["✍img:api|Tulis perkataan berdasarkan gambar.\n[dadu kereta api]", ["api", "api"], 0, 90], ["✍img:dadu|Tulis perkataan berdasarkan gambar.\n[dadu kereta api]", ["dadu", "dadu"], 0, 90], ["✍img:kereta|Tulis perkataan berdasarkan gambar.\n[dadu kereta api]", ["kereta", "kereta"], 0, 90], ["✍img:beg|Tulis perkataan berdasarkan gambar.\n[pintu cincin cawan beg]", ["beg", "beg"], 0, 90], ["✍img:cawan|Tulis perkataan berdasarkan gambar.\n[pintu cincin cawan beg]", ["cawan", "cawan"], 0, 90], ["✍img:pintu|Tulis perkataan berdasarkan gambar.\n[pintu cincin cawan beg]", ["pintu", "pintu"], 0, 90], ["✍img:cincin|Tulis perkataan berdasarkan gambar.\n[pintu cincin cawan beg]", ["cincin", "cincin"], 0, 90], ["✍img:otak|o ▢▢▢\nLengkapkan suku kata berdasarkan gambar.\n[kal tak ris sut]", ["tak", "otak"], 0, 90], ["✍img:kasut|ka ▢▢▢\nLengkapkan suku kata berdasarkan gambar.\n[kal tak ris sut]", ["sut", "kasut"], 0, 90], ["✍img:basikal|ba si ▢▢▢\nLengkapkan suku kata berdasarkan gambar.\n[kal tak ris sut]", ["kal", "basikal"], 0, 90], ["✍img:pembaris|pem ba ▢▢▢\nLengkapkan suku kata berdasarkan gambar.\n[kal tak ris sut]", ["ris", "pembaris"], 0, 90], ["✍img:gong|Tulis perkataan berdasarkan gambar.\n[tong gong wang]", ["gong", "gong"], 0, 90], ["✍img:tong|Tulis perkataan berdasarkan gambar.\n[tong gong wang]", ["tong", "tong"], 0, 90], ["✍img:udang|Tulis perkataan berdasarkan gambar.\n[bangku pisang udang mangkuk bintang kentang]", ["udang", "udang"], 0, 90], ["✍img:pisang|Tulis perkataan berdasarkan gambar.\n[bangku pisang udang mangkuk bintang kentang]", ["pisang", "pisang"], 0, 90], ["✍img:bangku|Tulis perkataan berdasarkan gambar.\n[bangku pisang udang mangkuk bintang kentang]", ["bangku", "bangku"], 0, 90], ["✍img:mangkuk|Tulis perkataan berdasarkan gambar.\n[bangku pisang udang mangkuk bintang kentang]", ["mangkuk", "mangkuk"], 0, 90], ["✍img:bintang|Tulis perkataan berdasarkan gambar.\n[bangku pisang udang mangkuk bintang kentang]", ["bintang", "bintang"], 0, 90], ["✍img:buaya|Tulis perkataan berdasarkan gambar.\n[radio paip buaya]", ["buaya", "buaya"], 0, 90], ["✍img:radio|Tulis perkataan berdasarkan gambar.\n[radio paip buaya]", ["radio", "radio"], 0, 90], ["✍img:paip|Tulis perkataan berdasarkan gambar.\n[radio paip buaya]", ["paip", "paip"], 0, 90], ["✍img:troli|Tulis perkataan berdasarkan gambar.\n[pelangi troli khemah penyu]", ["troli", "troli"], 0, 90], ["✍img:khemah|Tulis perkataan berdasarkan gambar.\n[pelangi troli khemah penyu]", ["khemah", "khemah"], 0, 90], ["✍img:penyu|Tulis perkataan berdasarkan gambar.\n[pelangi troli khemah penyu]", ["penyu", "penyu"], 0, 90], ["✍img:bukucerita|Susun semula perkataan menjadi ayat yang betul.\n[cerita Ravi buku baca]", ["Ravi baca buku cerita.", "Ravi baca buku cerita."], 0, 120], ["✍img:kasutsukan|Susun semula perkataan menjadi ayat yang betul.\n[warna ini sukan merah kasut]", ["Kasut sukan ini warna merah.", "Ini kasut sukan warna merah.", "~kasut sukan ini warna merah"], 0, 120], ["✍img:pasubunga|Tulis ayat berdasarkan gambar.", ["Ini pasu bunga.", "~ini bunga", "~itu bunga", "~pasu bunga"], 0, 120], ["✍img:pensel|Tulis ayat berdasarkan gambar.", ["Ini pensel.", "~ini pensel", "~itu pensel", "~pensel saya"], 0, 120], ["✍img:kemeja|Baca petikan:\nIni kemeja. Ini kemeja baharu. Kemeja baharu warna biru. Bapa beli kemeja. Bapa beli kemeja di kota.\n\n1. Ini apa?", ["Ini kemeja.", "~kemeja"], 0, 120], ["✍img:kemeja|Baca petikan:\nIni kemeja. Ini kemeja baharu. Kemeja baharu warna biru. Bapa beli kemeja. Bapa beli kemeja di kota.\n\n2. Kemeja baharu warna apa?", ["Kemeja baharu warna biru.", "~biru"], 0, 120], ["✍img:kemeja|Baca petikan:\nIni kemeja. Ini kemeja baharu. Kemeja baharu warna biru. Bapa beli kemeja. Bapa beli kemeja di kota.\n\n3. Siapa beli kemeja ini?", ["Bapa beli kemeja ini.", "~bapa"], 0, 120], ["✍img:kemeja|Baca petikan:\nIni kemeja. Ini kemeja baharu. Kemeja baharu warna biru. Bapa beli kemeja. Bapa beli kemeja di kota.\n\n4. Di mana bapa beli kemeja?", ["Bapa beli kemeja di kota.", "~kota"], 0, 120]].map(([text,choices,correct,time_limit])=>({id:uid(), quiz_id:qid, text, choices, correct, time_limit, points:1000}));
+    db = {users, sessions:{}, quizzes:[{id:qid, owner_id:users[1].id, title:"Bahasa Melayu Tahap 1: Saringan Pemulihan", description:"Tulis jawapan dengan tangan, seperti kertas sebenar", class_name:'All', published:true, max_attempts:3, unlimited_tries:true, show_answers:true, quiz_minutes:30, updated_at:now}], questions, attempts:[], answers:[]};
+    // sample results from three pupils so the teacher view has something to show
+    [[users[3],0.9,1],[users[4],0.75,2],[users[5],0.6,3]].forEach(([u,acc,k])=>{
+      const a = {id:uid(), quiz_id:qid, student_id:u.id, started_at:now-86400000*k, finished_at:now-86400000*k+(14+k*3)*60000, score:0, correct_count:0, total:questions.length, streak:0};
+      db.attempts.push(a);
+      questions.forEach((q,i)=>{ const ok=((i*7+k*3)%100)/100<acc; const W=isW(q); const pick=ok?q.correct:(W?null:(q.correct+1)%q.choices.length); const t=(6+((i*5+k)%14))*1000; const r=score(a,q,pick,t); db.answers.push({id:uid(), attempt_id:a.id, question_id:q.id, choice:pick, written:W?(ok?wAns(q):wrongW(q,i+k)):null, is_correct:r.ok, time_ms:t, points:r.pts}); });
+    });
+    save();
+  }
+  function score(a,q,choice,t){
+    t = Math.max(0, Math.min(t ?? q.time_limit*1000, q.time_limit*1000));
+    const ok = choice!=null && choice===q.correct; let pts=0, bonus=0;
+    if(ok){ a.streak++; pts = Math.round(q.points*(0.5+0.5*(1-t/(q.time_limit*1000)))); if(q.points>0) bonus = Math.min(a.streak-1,5)*100; pts+=bonus; } else a.streak=0;
+    a.score += pts; a.correct_count += ok?1:0; return {ok, pts, bonus, t};
+  }
+  try{ db = JSON.parse(store.get('qb_mock1')) }catch(e){}
+  if(!db || !db.users) seed();
+  const uj = u => ({id:u.id, username:u.username, display_name:u.display_name, role:u.role, class_name:u.class_name});
+  function me(token, roles){ const id = db.sessions[token]; const u = db.users.find(x=>x.id===id && x.active); if(!u) err('Please log in again'); if(roles && !roles.includes(u.role)) err('Not allowed for your role'); return u; }
+  const canQ = (u,qid) => u.role==='admin' || db.quizzes.some(q=>q.id===qid && q.owner_id===u.id);
+  const qs = qid => db.questions.filter(x=>x.quiz_id===qid);
+  const fin = qid => db.attempts.filter(a=>a.quiz_id===qid && a.finished_at);
+  const F = {
+    qb_login({p_username,p_pin}){ const u = db.users.find(x=>x.username===String(p_username).trim().toLowerCase() && x.active); if(!u || u.pin!==p_pin) err('Wrong username or PIN'); const t=uid(); db.sessions[t]=u.id; save(); return {token:t, user:uj(u)}; },
+    qb_me({p_token}){ return uj(me(p_token)); },
+    qb_guest_join({p_name,p_class}){ const n=String(p_name||'').trim().replace(/\s+/g,' '), c=String(p_class||'').trim().replace(/\s+/g,' ').toUpperCase();
+      if(n.length<2||n.length>80) err('Please type your full name'); if(!c||c.length>20) err('Please type your class');
+      let u=db.users.find(x=>x.role==='student'&&x.active&&x.username.startsWith('g.')&&x.display_name.toLowerCase()===n.toLowerCase()&&x.class_name===c);
+      if(!u){ u={id:uid(), username:'g.'+uid().replace(/-/g,'').slice(0,12), display_name:n, role:'student', class_name:c, pin:uid(), active:true}; db.users.push(u); }
+      const t=uid(); db.sessions[t]=u.id; save(); return {token:t, user:uj(u)}; },
+    qb_logout({p_token}){ delete db.sessions[p_token]; save(); },
+    qb_create_user({p_token,p_username,p_display,p_role,p_class,p_pin}){ const u=me(p_token,['admin','teacher']);
+      if(u.role==='teacher' && p_role!=='student') err('Teachers can only add students');
+      const un = String(p_username||'').trim().toLowerCase(); if(!/^[a-z0-9._-]{3,32}$/.test(un)) err('Username: 3 to 32 letters, numbers, dot, dash');
+      if((p_pin||'').length<4) err('PIN must be at least 4 characters'); if(db.users.some(x=>x.username===un)) err('Username '+un+' is taken');
+      const n={id:uid(), username:un, display_name:String(p_display).trim(), role:p_role, class_name:(p_class||'').trim()||null, pin:p_pin, active:true}; db.users.push(n); save(); return uj(n); },
+    qb_list_users({p_token}){ const u=me(p_token,['admin','teacher']); return db.users.filter(a=>u.role==='admin'||a.role==='student').map(a=>({...uj(a),active:a.active})).sort((a,b)=>(a.role+(a.class_name||'')+a.display_name).localeCompare(b.role+(b.class_name||'')+b.display_name)); },
+    qb_reset_pin({p_token,p_user,p_pin}){ const u=me(p_token,['admin','teacher']); const t=db.users.find(x=>x.id===p_user); if(!t) err('User not found'); if(u.role==='teacher'&&t.role!=='student') err('Teachers can only reset student PINs'); if((p_pin||'').length<4) err('PIN must be at least 4 characters'); t.pin=p_pin; save(); },
+    qb_set_active({p_token,p_user,p_active}){ const u=me(p_token,['admin']); if(p_user===u.id) err('You cannot disable yourself'); db.users.find(x=>x.id===p_user).active=p_active; save(); },
+    qb_list_quizzes({p_token}){ const u=me(p_token,['admin','teacher']); return db.quizzes.filter(q=>u.role==='admin'||q.owner_id===u.id).sort((a,b)=>b.updated_at-a.updated_at).map(q=>{ const f=fin(q.id);
+      return {...q, owner:db.users.find(x=>x.id===q.owner_id)?.display_name, mine:q.owner_id===u.id, question_count:qs(q.id).length, attempt_count:f.length, avg_pct:f.length?Math.round(f.reduce((s,a)=>s+100*a.correct_count/(a.total||1),0)/f.length):null}; }); },
+    qb_get_quiz({p_token,p_quiz}){ const u=me(p_token,['admin','teacher']); if(!canQ(u,p_quiz)) err('Not your quiz'); const q=db.quizzes.find(x=>x.id===p_quiz); return {...q, questions:qs(p_quiz).map(x=>({...x, choices:[...x.choices]}))}; },
+    qb_save_quiz({p_token,p_quiz}){ const u=me(p_token,['admin','teacher']); const z=p_quiz; if(!String(z.title||'').trim()) err('Give the quiz a title'); if(!(z.questions||[]).length) err('Add at least one question');
+      z.questions.forEach((x,i)=>{ if(!String(x.text||'').trim()) err('Question '+(i+1)+' has no text'); if(x.correct>=x.choices.length) err('Question '+(i+1)+' has no correct answer'); });
+      let q = z.id && db.quizzes.find(x=>x.id===z.id); if(q && !canQ(u,q.id)) err('Not your quiz');
+      if(!q){ q={id:uid(), owner_id:u.id}; db.quizzes.push(q); }
+      Object.assign(q,{title:z.title.trim(), description:z.description||'', class_name:(z.class_name||'').trim()||'All', published:!!z.published, max_attempts:+z.max_attempts||3, show_answers:!!z.show_answers, updated_at:Date.now()});
+      const keep = z.questions.map(x=>{ let e = x.id && db.questions.find(y=>y.id===x.id && y.quiz_id===q.id); if(!e){ e={id:uid(), quiz_id:q.id}; db.questions.push(e); }
+        Object.assign(e,{text:x.text.trim(), choices:[...x.choices], correct:+x.correct, time_limit:+x.time_limit||20, points:+x.points}); return e; });
+      const ids = new Set(keep.map(e=>e.id)); db.questions = db.questions.filter(x=>x.quiz_id!==q.id||ids.has(x.id)); db.questions.sort((a,b)=>a.quiz_id===b.quiz_id ? keep.indexOf(a)-keep.indexOf(b) : 0);
+      save(); return q.id; },
+    qb_set_quiz_timer({p_token,p_quiz,p_minutes}){ const u=me(p_token,['admin','teacher']); if(!canQ(u,p_quiz)) err('Not your quiz'); db.quizzes.find(q=>q.id===p_quiz).quiz_minutes=Math.max(0,Math.min(+p_minutes||0,180)); save(); },
+    qb_delete_quiz({p_token,p_quiz}){ const u=me(p_token,['admin','teacher']); if(!canQ(u,p_quiz)) err('Not your quiz'); db.quizzes=db.quizzes.filter(q=>q.id!==p_quiz); db.questions=db.questions.filter(q=>q.quiz_id!==p_quiz); save(); },
+    qb_quiz_results({p_token,p_quiz}){ const u=me(p_token,['admin','teacher']); if(!canQ(u,p_quiz)) err('Not your quiz'); const q=db.quizzes.find(x=>x.id===p_quiz);
+      const atts = db.attempts.filter(a=>a.quiz_id===p_quiz).map(a=>{ const s=db.users.find(x=>x.id===a.student_id); return {a,s}; }).filter(o=>o.s&&o.s.role==='student');
+      const aids = new Set(db.attempts.filter(a=>a.quiz_id===p_quiz).map(a=>a.id));
+      return { quiz:{id:q.id,title:q.title,class_name:q.class_name},
+        attempts: atts.map(({a,s})=>({id:a.id, student:s.display_name, username:s.username, class_name:s.class_name, score:a.score, correct:a.correct_count, total:a.total, started_at:new Date(a.started_at).toISOString(), finished_at:a.finished_at?new Date(a.finished_at).toISOString():null, seconds:Math.round(((a.finished_at||Date.now())-a.started_at)/1000)})).sort((x,y)=>y.score-x.score),
+        questions: qs(p_quiz).map(x=>{ const an=db.answers.filter(n=>n.question_id===x.id&&aids.has(n.attempt_id)); return {id:x.id,text:x.text,choices:x.choices,correct:x.correct,answered:an.length,right:an.filter(n=>n.is_correct).length,picks:x.choices.map((c,i)=>an.filter(n=>n.choice===i).length),avg_ms:an.length?Math.round(an.reduce((s,n)=>s+n.time_ms,0)/an.length):null}; }),
+        not_started: db.users.filter(s=>s.role==='student'&&s.active&&(q.class_name==='All'||s.class_name===q.class_name)&&!db.attempts.some(a=>a.quiz_id===p_quiz&&a.student_id===s.id&&a.finished_at)).map(s=>s.display_name).sort() }; },
+    qb_student_quizzes({p_token}){ const u=me(p_token); return db.quizzes.filter(q=>q.published&&db.users.find(x=>x.id===q.owner_id)?.active&&(q.class_name==='All'||q.class_name===u.class_name||u.role!=='student')).map(q=>{ const mine=db.attempts.filter(a=>a.quiz_id===q.id&&a.student_id===u.id); const f=mine.filter(a=>a.finished_at);
+      return {id:q.id,title:q.title,description:q.description,teacher:db.users.find(x=>x.id===q.owner_id)?.display_name,max_attempts:q.max_attempts,unlimited_tries:!!q.unlimited_tries,in_progress:mine.some(a=>!a.finished_at&&(!q.quiz_minutes||Date.now()<a.started_at+q.quiz_minutes*60000)),quiz_minutes:q.quiz_minutes||0,question_count:qs(q.id).length,attempts_used:mine.length,best_score:f.length?Math.max(...f.map(a=>a.score)):null}; }); },
+    qb_start_attempt({p_token,p_quiz}){ const u=me(p_token); const q=db.quizzes.find(x=>x.id===p_quiz&&x.published); if(!q) err('Quiz not available');
+      if(u.role==='student'&&q.class_name!=='All'&&q.class_name!==u.class_name) err('This quiz is not for your class');
+      const mine=db.attempts.filter(a=>a.quiz_id===q.id&&a.student_id===u.id), done=a=>new Set(db.answers.filter(n=>n.attempt_id===a.id).map(n=>n.question_id));
+      let a=mine.filter(x=>!x.finished_at).sort((x,y)=>y.started_at-x.started_at)[0];
+      mine.forEach(x=>{ if(!x.finished_at && (x!==a || (q.quiz_minutes && Date.now()>x.started_at+q.quiz_minutes*60000) || done(x).size>=qs(q.id).length)) x.finished_at=Date.now(); });
+      if(!a||a.finished_at){ if(u.role==='student'&&!q.unlimited_tries&&mine.length>=q.max_attempts) err('No tries left for this quiz');
+        a={id:uid(),quiz_id:q.id,student_id:u.id,started_at:Date.now(),finished_at:null,score:0,correct_count:0,total:qs(q.id).length,streak:0}; db.attempts.push(a); }
+      save(); const d=done(a);
+      return {attempt_id:a.id,title:q.title,quiz_minutes:q.quiz_minutes||0,seconds_left:q.quiz_minutes?Math.max(0,Math.round((a.started_at+q.quiz_minutes*60000-Date.now())/1000)):null,score:a.score,streak:a.streak,answered:d.size,total:qs(q.id).length,
+        questions:qs(q.id).filter(x=>!d.has(x.id)).map(x=>({id:x.id,text:x.text,choices:x.choices,time_limit:x.time_limit,points:x.points}))}; },
+    qb_set_quiz_tries({p_token,p_quiz,p_unlimited}){ const u=me(p_token,['admin','teacher']); if(!canQ(u,p_quiz)) err('Not your quiz'); db.quizzes.find(q=>q.id===p_quiz).unlimited_tries=!!p_unlimited; save(); },
+    qb_answer({p_token,p_attempt,p_question,p_choice,p_time_ms}){ const u=me(p_token); const a=db.attempts.find(x=>x.id===p_attempt&&x.student_id===u.id); if(!a||a.finished_at) err('This attempt is closed');
+      const qm=db.quizzes.find(x=>x.id===a.quiz_id).quiz_minutes||0; if(qm>0 && Date.now()>a.started_at+qm*60000+30000) err('Time is up for this quiz');
+      const q=db.questions.find(x=>x.id===p_question&&x.quiz_id===a.quiz_id); if(!q) err('Unknown question'); if(db.answers.some(n=>n.attempt_id===a.id&&n.question_id===q.id)) err('Already answered');
+      const r=score(a,q,p_choice,p_time_ms); db.answers.push({id:uid(),attempt_id:a.id,question_id:q.id,choice:p_choice,is_correct:r.ok,time_ms:r.t,points:r.pts}); save();
+      const show=db.quizzes.find(x=>x.id===a.quiz_id).show_answers; return {correct:r.ok,correct_choice:(show||r.ok)?q.correct:null,points:r.pts,bonus:r.bonus,streak:a.streak,score:a.score}; },
+    qb_answer_write({p_token,p_attempt,p_question,p_texts,p_time_ms}){ const u=me(p_token); const a=db.attempts.find(x=>x.id===p_attempt&&x.student_id===u.id); if(!a||a.finished_at) err('This attempt is closed');
+      const qm=db.quizzes.find(x=>x.id===a.quiz_id).quiz_minutes||0; if(qm>0 && Date.now()>a.started_at+qm*60000+30000) err('Time is up for this quiz');
+      const q=db.questions.find(x=>x.id===p_question&&x.quiz_id===a.quiz_id); if(!q) err('Unknown question'); if(db.answers.some(n=>n.attempt_id===a.id&&n.question_id===q.id)) err('Already answered');
+      const hit=wMatch(p_texts,q.choices); const r=score(a,q,hit!=null?q.correct:null,p_time_ms); const wr=(String(hit??((p_texts||[])[0]??'')).trim().slice(0,200))||null;
+      db.answers.push({id:uid(),attempt_id:a.id,question_id:q.id,choice:hit!=null?0:null,written:wr,is_correct:r.ok,time_ms:r.t,points:r.pts}); save();
+      const show=db.quizzes.find(x=>x.id===a.quiz_id).show_answers; return {correct:r.ok,correct_choice:(show||r.ok)?0:null,written:wr,points:r.pts,bonus:r.bonus,streak:a.streak,score:a.score}; },
+    qb_quiz_answers({p_token,p_quiz}){ const u=me(p_token,['admin','teacher']); if(!canQ(u,p_quiz)) err('Not your quiz'); const ids=new Set(db.attempts.filter(a=>a.quiz_id===p_quiz).map(a=>a.id)); return db.answers.filter(n=>ids.has(n.attempt_id)); },
+    qb_mark_answer({p_token,p_answer,p_correct}){ const u=me(p_token,['admin','teacher']); const n=db.answers.find(x=>x.id===p_answer); if(!n) err('Answer not found'); const a=db.attempts.find(x=>x.id===n.attempt_id); if(!canQ(u,a.quiz_id)) err('Not your quiz');
+      if(n.is_correct===!!p_correct) return {ok:true}; const q=db.questions.find(x=>x.id===n.question_id); const np=p_correct?q.points:0; a.correct_count+=p_correct?1:-1; a.score=Math.max(0,a.score-n.points+np); n.points=np; n.is_correct=!!p_correct; save(); return {ok:true}; },
+    qb_finish_attempt({p_token,p_attempt}){ const u=me(p_token); const a=db.attempts.find(x=>x.id===p_attempt&&x.student_id===u.id); if(!a) err('Attempt not found'); a.finished_at=a.finished_at||Date.now(); save();
+      const best={}; fin(a.quiz_id).forEach(x=>{ if(x.student_id!==u.id) best[x.student_id]=Math.max(best[x.student_id]||0,x.score); });
+      return {score:a.score,correct:a.correct_count,total:a.total,rank:1+Object.values(best).filter(s=>s>a.score).length,players:new Set(fin(a.quiz_id).map(x=>x.student_id)).size}; },
+  };
+  return { call:(n,a)=>{ if(!F[n]) err('Unknown action'); return JSON.parse(JSON.stringify(F[n](a)??null)); }, reset(){ seed(); } };
+})();
+
+const LIVE = !!(SUPABASE_URL && SUPABASE_KEY);
+async function api(name, args={}){ if(S.token && !('p_token' in args)) args = {p_token:S.token, ...args}; return LIVE ? remote(name,args) : L.call(name,args); }
+
+// ===================== Sound & music (all generated here, nothing copied) =====================
+const Snd = {
+  ctx:null, on: store.get('qb_mute')!=='1', loop:null, step:0, next:0, mode:'play', urgent:false,
+  unlock(){ this.init(); try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
+    try{ if(!this.el){ this.el=new Audio('data:audio/wav;base64,UklGRsQPAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAPAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA'); this.el.loop=true; this.el.setAttribute('playsinline',''); this.el.volume=0.01; } if(this.el.paused) this.el.play().catch(()=>{}); }catch(e){} },
+  init(){ try{ if(!this.ctx){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return; this.ctx=new C(); this.out=this.ctx.createGain(); this.out.gain.value=this.on?0.8:0; this.out.connect(this.ctx.destination); } if(this.ctx.state==='suspended') this.ctx.resume(); }catch(e){} },
+  toggle(){ this.on=!this.on; store.set('qb_mute',this.on?null:'1'); if(this.out) this.out.gain.value=this.on?0.8:0; if(this.on) this.sfx('right'); return this.on; },
+  f(m){ return 440*Math.pow(2,(m-69)/12); },
+  tone(m,t,d,type='triangle',v=0.12){ v=Math.min(v*1.8,0.3); const c=this.ctx,o=c.createOscillator(),g=c.createGain(); o.type=type; o.frequency.value=this.f(m); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(v,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(this.out); o.start(t); o.stop(t+d+0.02); },
+  noise(t,d,v,hp=6000){ const c=this.ctx; if(!this.nb){ this.nb=c.createBuffer(1,c.sampleRate*0.3,c.sampleRate); const a=this.nb.getChannelData(0); for(let i=0;i<a.length;i++) a[i]=Math.random()*2-1; }
+    const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(); s.buffer=this.nb; f.type='highpass'; f.frequency.value=hp; g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); s.connect(f); f.connect(g); g.connect(this.out); s.start(t); s.stop(t+d); },
+  kick(t){ const c=this.ctx,o=c.createOscillator(),g=c.createGain(); o.frequency.setValueAtTime(140,t); o.frequency.exponentialRampToValueAtTime(42,t+0.15); g.gain.setValueAtTime(0.5,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.2); o.connect(g); g.connect(this.out); o.start(t); o.stop(t+0.22); },
+  // a bouncy I-vi-IV-V groove in F major
+  prog:[[65,69,72],[62,65,69],[58,62,65],[60,64,67]],
+  play(s,t){ const sp=60/(this.mode==='lobby'?104:128)/4, bar=Math.floor(s/16)%4, b=s%16, ch=this.prog[bar];
+    if(b%4===0) this.kick(t);
+    if(b%2===1) this.noise(t,0.04,this.urgent?0.12:0.06);
+    if(this.mode==='play' && (b===4||b===12)) this.noise(t,0.12,0.14,1800);
+    if(b%4===0||b===6||b===14) this.tone(ch[0]-24,t,sp*1.8,'sawtooth',0.05);
+    if(b%2===0){ const pat=[0,1,2,1,0,2,1,2]; this.tone(ch[pat[(b/2)%8]]+12,t,sp*1.4,'square',0.035); }
+    if(this.urgent && b%4===0) this.tone(96,t,0.05,'square',0.05); },
+  start(mode='play'){ this.init(); if(!this.ctx) return; this.mode=mode; this.urgent=false; if(this.loop) return; this.step=0; this.next=this.ctx.currentTime+0.06;
+    this.loop=setInterval(()=>{ const sp=60/(this.mode==='lobby'?104:128)/4; while(this.next<this.ctx.currentTime+0.15){ this.play(this.step,this.next); this.next+=sp; this.step++; } },25); },
+  stop(){ clearInterval(this.loop); this.loop=null; this.urgent=false; },
+  sfx(kind){ this.init(); if(!this.ctx) return; const t=this.ctx.currentTime+0.02;
+    if(kind==='right') [72,76,79,84].forEach((m,i)=>this.tone(m,t+i*0.08,0.25,'square',0.08));
+    if(kind==='wrong') [55,50].forEach((m,i)=>this.tone(m,t+i*0.16,0.3,'sawtooth',0.08));
+    if(kind==='tick') this.tone(88,t,0.06,'square',0.06);
+    if(kind==='go') this.tone(84,t,0.3,'square',0.08);
+    if(kind==='end') [65,69,72,77,81,84].forEach((m,i)=>this.tone(m,t+i*0.11,0.4,'triangle',0.12));
+    if(kind==='click') this.tone(79,t,0.05,'triangle',0.06); }
+};
+
+// ===================== State & routing =====================
+const S = { token: store.get('qb_mock_token'), user:null, view:'', play:null, edit:null };
+function setBanner(){ const b=$('#banner'); if(LIVE){ b.classList.add('hide'); return; } b.classList.remove('hide'); b.textContent='Demo mode: data is saved in this browser only. Connect the live database so students can use it from their own devices.'; }
+async function boot(){ setBanner(); if(S.token){ try{ S.user = await api('qb_me'); }catch(e){ S.token=null; store.set('qb_mock_token',null); } } route(); }
+function route(v){ if(v) S.view=v; Snd.stop(); clearInterval(S.timerI); clearInterval(S.quizI); clearTimeout(S.autoT); cancelAnimationFrame(S.raf);
+  if(!S.user) return viewLogin();
+  if(S.user.role==='student') return viewHome();
+  if(!S.view || S.view==='home') S.view='quizzes';
+  return ({quizzes:viewQuizzes, people:viewPeople, play:viewHome})[S.view]?.() ?? viewQuizzes(); }
+async function logout(){ try{ await api('qb_logout'); }catch(e){} S.token=null; S.user=null; S.guest=false; store.set('qb_mock_token',null); route(); }
+const muteBtn = () => `<button class="ghost sm" data-act="mute" aria-label="Music on or off" style="color:inherit;border-color:rgba(255,255,255,.45)">${Snd.on?'Music on':'Music off'}</button>`;
+['click','touchend','keydown','pointerup'].forEach(ev=>document.addEventListener(ev,()=>Snd.unlock(),{capture:true,passive:true}));
+const SKINS=[['yeongseng','Yeong Seng red and yellow','#ffd400','#d32f2f'],['ocean','Ocean','#3b8cff','#123a8a'],['sunset','Sunset','#ff8a5b','#a5283b'],['candy','Candy','#ff8acb','#9b2a78'],['galaxy','Galaxy','#7a5cff','#22145e'],['sunny','Sunny','#ffc93d','#d0541b'],['midnight','Midnight','#3a4258','#12141c']];
+const setSkin=k=>{ document.documentElement.dataset.skin=k; store.set('qb_skin2',k); document.querySelectorAll('[data-skin]').forEach(b=>b.classList.toggle('on',b.dataset.skin===k)); };
+setSkin(store.get('qb_skin2')||'yeongseng');
+const skinPicker=()=>`<div class="skins" role="group" aria-label="Colour theme">${SKINS.map(s=>`<button data-skin="${s[0]}" title="${s[1]}" aria-label="${s[1]} theme" style="--a:${s[2]};--b:${s[3]}" class="${(document.documentElement.dataset.skin||'yeongseng')===s[0]?'on':''}"></button>`).join('')}</div>`;
+document.addEventListener('click', e=>{ const k=e.target.closest('[data-skin]'); if(k) setSkin(k.dataset.skin); const t=e.target.closest('[data-act=test]'); if(t) testSound(); });
+function jingleUrl(){ if(jingleUrl.u) return jingleUrl.u; const sr=22050, notes=[[72,0,.18],[76,.15,.18],[79,.3,.18],[84,.45,.5]], len=Math.ceil(sr*1.05), d=new Int16Array(len);
+  notes.forEach(([m,st,du])=>{ const f=440*Math.pow(2,(m-69)/12), a=Math.floor(st*sr), n=Math.floor(du*sr); for(let i=0;i<n&&a+i<len;i++){ const env=Math.min(1,i/200)*Math.max(0,1-i/n); d[a+i]+=Math.round(9000*env*(Math.sin(2*Math.PI*f*i/sr)>0?1:-1)*.6+6000*env*Math.sin(2*Math.PI*f*2*i/sr)); } });
+  const buf=new ArrayBuffer(44+len*2), v=new DataView(buf), w=(o,str)=>[...str].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF'); v.setUint32(4,36+len*2,true); w(8,'WAVEfmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,len*2,true);
+  for(let i=0;i<len;i++) v.setInt16(44+i*2,d[i],true); return jingleUrl.u=URL.createObjectURL(new Blob([buf],{type:'audio/wav'})); }
+function testSound(){ Snd.unlock(); if(!Snd.on){ Snd.toggle(); document.querySelectorAll('[data-act=mute]').forEach(x=>x.textContent='Music on'); }
+  try{ const a=new Audio(jingleUrl()); a.volume=1; a.play().then(()=>toast('Playing a short tune. Nothing? Turn up your phone\'s media volume.')).catch(()=>toast('Your browser blocked sound. Tap Test sound again.')); }catch(e){}
+  setTimeout(()=>{ Snd.sfx('right'); if(Snd.ctx && Snd.ctx.state!=='running') toast('Game sound is paused by the browser. Tap anywhere and try again.'); }, 1200); }
+document.addEventListener('click', e=>{ const b=e.target.closest('[data-act=mute]'); if(b){ const on=Snd.toggle(); document.querySelectorAll('[data-act=mute]').forEach(x=>x.textContent=on?'Music on':'Music off'); } });
+
+// ===================== Login =====================
+const DEMO = [['tan','tan123','Teacher Tan','teacher'],['admin','admin123','School Admin','admin']];
+const SCHOOL = `<span class="school"><span class="bell" aria-hidden="true"><svg viewBox="0 0 24 24" width="70%" height="70%"><path d="M12 3c-.8 0-1.4.6-1.4 1.4v.5C7.9 5.5 6 7.9 6 10.7V15l-1.6 2.2c-.3.5 0 1.1.6 1.1h14c.6 0 .9-.6.6-1.1L18 15v-4.3c0-2.8-1.9-5.2-4.6-5.8v-.5C13.4 3.6 12.8 3 12 3zm-2 16.3a2 2 0 0 0 4 0z" fill="#c62828"/></svg></span><span>SJKC Yeong Seng 养成华小<br><span style="font-weight:600;opacity:.85;font-size:13px">Jendarata, Perak</span></span></span>`;
+const DEMO_BTNS = (who) => DEMO.filter(d=>who==='student'?d[3]==='student':d[3]!=='student').map(d=>`<button type="button" data-u="${d[0]}" data-p="${d[1]}"><b>${esc(d[2])}</b><br><span style="opacity:.75">${d[0]} · ${d[1]}</span></button>`).join('');
+function bindLogin(){
+  app.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{ $('#lu').value=b.dataset.u; $('#lp').value=b.dataset.p; Snd.unlock(); Snd.sfx('click'); $('#lf').requestSubmit(); });
+  if($('#lf')) $('#lf').onsubmit = async e=>{ e.preventDefault(); Snd.init(); $('#le').textContent='';
+    try{ const r = await api('qb_login',{p_username:$('#lu').value,p_pin:$('#lp').value}); S.token=r.token; S.user=r.user; store.set('qb_mock_token',r.token); S.view=''; route(); }
+    catch(x){ $('#le').textContent = x.message; } };
+  app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ Snd.unlock(); Snd.sfx('click'); location.hash = b.dataset.go; viewLogin(); });
+}
+function viewLogin(){
+  const role = (location.hash||'').replace('#','');
+  if(role==='teacher') return viewTeacherLogin();
+  if(role==='student') return viewStudentLogin();
+  app.innerHTML = `<div class="stage"><div class="wrap" style="text-align:center">
+    ${SCHOOL}
+    <div class="logo" style="margin:22px 0 8px">Quiz<b>Beat</b></div>
+    <p style="font-size:19px;margin:0 auto 26px;max-width:34ch">Play the quiz, beat the clock, show what you know.<br><span style="opacity:.9">答题挑战，看谁最快最准！</span></p>
+    <div class="who">
+      <button class="whoS" data-go="student"><span class="shapes" aria-hidden="true">${SHAPES.map((x,i)=>`<i style="background:${COLORS[i]};border-radius:${['50%','4px','2px','6px'][i]}"></i>`).join('')}</span>
+        <span class="whoT">I'm a student</span><span class="whoC">我是学生 · Saya murid</span><span class="whoD">Play quizzes and win points</span></button>
+      <button class="whoTch" data-go="teacher"><span class="whoIco" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M3 5h18v11H3zM8 20h8M12 16v4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M7 12l3-3 2 2 4-4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></span>
+        <span class="whoT">I'm a teacher</span><span class="whoC">我是老师 · Saya guru</span><span class="whoD">Create quizzes and see results</span></button>
+    </div>
+    <div class="row" style="justify-content:center;margin-top:28px"><span class="small" style="opacity:.85">Theme</span>${skinPicker()}<button class="ghost sm" data-act="test" style="color:inherit;border-color:rgba(255,255,255,.4)">Test sound</button></div>
+  </div></div>`;
+  bindLogin();
+}
+const todayStr = () => new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+function viewStudentLogin(){
+  app.innerHTML = `<div class="stage"><div class="wrap" style="max-width:560px">
+    <div class="row"><button class="ghost sm" data-go="" style="color:inherit;border-color:rgba(255,255,255,.45)">← Back</button><span class="grow"></span>${muteBtn()}</div>
+    <div style="text-align:center;margin:18px 0 18px"><span class="shapes" style="justify-content:center" aria-hidden="true">${SHAPES.map((x,i)=>`<i style="background:${COLORS[i]};border-radius:${['50%','4px','2px','6px'][i]}"></i>`).join('')}</span>
+      <h1 style="font-size:clamp(34px,8vw,50px);margin-top:12px">Who's playing?</h1><p style="margin:6px 0 0;font-size:18px">Siapa nama awak? · 你叫什么名字？</p></div>
+    <form class="card" id="gf" autocomplete="off">
+      <label for="gn">Full name · Nama penuh</label><input id="gn" required autocomplete="off" placeholder="e.g. Lim Wei Jie" style="font-size:20px;min-height:54px">
+      <div style="height:12px"></div><label for="gc">Class · Kelas</label><input id="gc" required autocomplete="off" placeholder="2A" style="font-size:20px;min-height:54px;text-transform:uppercase">
+      <div style="height:12px"></div><label>Date · Tarikh</label><div class="datebox">${esc(todayStr())}</div>
+      <p class="err" id="ge"></p><button class="acc" style="width:100%;min-height:56px;font-size:20px">Start · Mula!</button></form>
+    <details style="margin-top:22px;text-align:center"><summary class="small" style="cursor:pointer;font-weight:800">I have a username and PIN</summary>
+      <form class="card" id="lf" autocomplete="off" style="text-align:left;margin-top:10px">
+      <label for="lu">Username</label><input id="lu" autocapitalize="none" spellcheck="false" required>
+      <div style="height:10px"></div><label for="lp">PIN</label><input id="lp" type="password" inputmode="numeric" required>
+      <p class="err" id="le"></p><button class="pri" style="width:100%">Log in</button></form></details>
+  </div></div>`;
+  bindLogin();
+  $('#gf').onsubmit = async e=>{ e.preventDefault(); Snd.unlock(); $('#ge').textContent='';
+    try{ const r = await api('qb_guest_join',{p_name:$('#gn').value,p_class:$('#gc').value}); S.token=r.token; S.user=r.user; S.guest=true; S.view=''; route(); }
+    catch(x){ $('#ge').textContent = x.message; } };
+}
+function viewTeacherLogin(){
+  app.innerHTML = `<header class="top"><div class="logo">Quiz<b>Beat</b></div>${SCHOOL}<span class="grow"></span><button class="sm ghost" data-go="" style="color:var(--chalk);border-color:rgba(255,255,255,.45)">← Back</button></header>
+    <main class="main" style="max-width:520px">
+      <h1 style="font-size:36px">Teacher login</h1><p class="muted" style="margin:6px 0 18px">教师登录 · Log masuk guru. Create quizzes, manage students and see results.</p>
+      <form class="card" id="lf" autocomplete="off" style="box-shadow:none;border:2px solid var(--line)">
+        <label for="lu">Username</label><input id="lu" autocapitalize="none" spellcheck="false" required>
+        <div style="height:12px"></div><label for="lp">Password</label><input id="lp" type="password" required>
+        <p class="err" id="le"></p><button class="pri" style="width:100%">Log in to dashboard</button></form>
+      <p class="small" style="margin:22px 0 8px;font-weight:800">Try a demo account</p>
+      <div class="tdemo">${DEMO_BTNS('teacher')}</div>
+    </main>`;
+  bindLogin();
+}
+
+// ===================== Student home & play =====================
+async function viewHome(){
+  const teacher = S.user.role!=='student';
+  app.innerHTML = `<div class="stage"><div class="wrap">
+    <div class="hud"><div class="logo" style="font-size:36px">Quiz<b>Beat</b></div><div class="row">${skinPicker()}${muteBtn()}
+    ${teacher?'<button class="ghost sm" id="back" style="color:inherit;border-color:rgba(255,255,255,.45)">Back to dashboard</button>':''}
+    <button class="ghost sm" id="out" style="color:inherit;border-color:rgba(255,255,255,.45)">${S.guest?'Not me · Bukan saya':'Log out'}</button></div></div>
+    <div style="margin-top:18px"><span class="school"><span class="bell" aria-hidden="true"><svg viewBox="0 0 24 24" width="70%" height="70%"><path d="M12 3c-.8 0-1.4.6-1.4 1.4v.5C7.9 5.5 6 7.9 6 10.7V15l-1.6 2.2c-.3.5 0 1.1.6 1.1h14c.6 0 .9-.6.6-1.1L18 15v-4.3c0-2.8-1.9-5.2-4.6-5.8v-.5C13.4 3.6 12.8 3 12 3zm-2 16.3a2 2 0 0 0 4 0z" fill="#c62828"/></svg></span><span>SJKC Yeong Seng 养成华小</span></span></div><h1 style="font-size:clamp(32px,5vw,48px);margin-top:14px">Hi ${esc(S.user.display_name)}!</h1>
+    <p style="margin:6px 0 0;opacity:.9;font-size:18px">${teacher?'Preview mode: your plays are not counted in class results.':'Class '+esc(S.user.class_name||'')+' · '+esc(todayStr())+'. Pick a quiz to play.'}</p>
+    <div class="qcards" id="qc"><p>Loading quizzes…</p></div></div></div>`;
+  $('#out').onclick=logout; if(teacher) $('#back').onclick=()=>route('quizzes');
+  try{ const list = await api('qb_student_quizzes');
+    $('#qc').innerHTML = list.length ? list.map(q=>{ const left = (teacher||q.unlimited_tries) ? Infinity : q.max_attempts-q.attempts_used;
+      return `<div class="qcard"><h3>${esc(q.title)}</h3><p class="small" style="margin:0">${esc(q.description)}</p>
+      <p class="small" style="margin:0">${q.question_count} questions${q.quiz_minutes?` · <b>${q.quiz_minutes} min</b> time limit`:''} · by ${esc(q.teacher)}</p>
+      <p class="small" style="margin:0"><b>${q.best_score!=null?'Best score: '+q.best_score.toLocaleString():'Not played yet'}</b>${teacher?'':(q.unlimited_tries?' · Unlimited tries':' · '+Math.max(left,0)+' of '+q.max_attempts+' tries left')}</p>
+      <button class="acc" data-play="${esc(q.id)}" ${left<=0&&!q.in_progress?'disabled':''}>${q.in_progress?'Continue':left<=0?'No tries left':'Play'}</button></div>`; }).join('')
+      : '<p>No quizzes for you yet. Check back soon.</p>';
+    app.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>startPlay(b.dataset.play));
+  }catch(x){ $('#qc').innerHTML = `<p class="err">${esc(x.message)}</p>`; }
+}
+async function startPlay(qid){
+  Snd.init(); Snd.sfx('click');
+  try{ const r = await api('qb_start_attempt',{p_quiz:qid}); S.play = {...r, idx:0, score:r.score||0, streak:r.streak||0, offset:r.answered||0, total:r.total||r.questions.length, log:[], endsAt:null}; if(!S.play.questions.length) return finish(); if(r.answered) toast('Welcome back! Carrying on from question '+(r.answered+1)+'.'); }
+  catch(x){ return toast(x.message); }
+  // 3-2-1 countdown
+  Snd.start('lobby'); let n=3;
+  const draw = () => app.innerHTML = `<div class="stage"><div class="wrap" style="text-align:center;padding-top:18vh">
+     <p class="pill" style="display:inline-block">${esc(S.play.title)}</p><p style="margin:20px 0 0">${S.play.questions.length} questions. Answer fast for more points!</p>
+     <div class="big pop" style="margin-top:20px">${n||'Go!'}</div></div></div>`;
+  draw(); Snd.sfx('tick');
+  S.timerI = setInterval(()=>{ n--; draw(); Snd.sfx(n?'tick':'go'); if(n<0){ clearInterval(S.timerI); Snd.stop(); startClock(); showQ(); } },900);
+}
+const fmtClock = ms => { const t=Math.max(0,Math.ceil(ms/1000)); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); };
+const clockHtml = () => { const P=S.play; if(!P||!P.endsAt) return ''; const left=P.endsAt-Date.now(), tot=P.quiz_minutes*60000;
+  return `<div class="qclock ${left<60000?'low':''}" id="qclock"><span>Quiz time left</span><b id="qcl">${fmtClock(left)}</b><i><em id="qcb" style="width:${Math.max(0,100*left/tot)}%"></em></i></div>`; };
+function startClock(){ const P=S.play; clearInterval(S.quizI); if(!P.quiz_minutes) return; P.endsAt=Date.now()+(P.seconds_left!=null?P.seconds_left*1000:P.quiz_minutes*60000);
+  S.quizI=setInterval(()=>{ const left=P.endsAt-Date.now(), el=$('#qcl'); if(el){ el.textContent=fmtClock(left); $('#qcb').style.width=Math.max(0,100*left/(P.quiz_minutes*60000))+'%'; $('#qclock').classList.toggle('low',left<60000); }
+    if(left<=0){ clearInterval(S.quizI); cancelAnimationFrame(S.raf); clearTimeout(S.autoT); Snd.stop(); P.timeUp=true; finish(); } },500); }
+function showQ(){
+  const P=S.play, q=P.questions[P.idx], lim=q.time_limit*1000;
+  if(isW(q)) return showW();
+  app.innerHTML = `<div class="stage"><div class="wrap">
+    <div class="hud"><span class="pill">${(P.offset||0)+P.idx+1} / ${P.total||P.questions.length}</span><span class="pill" id="sec">${q.time_limit}s</span>
+      <span class="pill">${P.score.toLocaleString()} pts</span>${muteBtn()}</div>
+    ${clockHtml()}<div class="qtext pop">${(p=>(p.pic?`<div class="pic">${picHtml(p.pic,"pimg")}</div>`:'')+`<div class="qt">${esc(p.text)}</div>`)(splitPic(q.text))}${q.points===2000?'<div class="small" style="color:var(--c3)">Double points!</div>':''}${q.points===0?'<div class="small muted">Warm-up, no points</div>':''}</div>
+    <div class="timer" id="tm"><i></i></div><div style="height:14px"></div>
+    <div class="tiles">${q.choices.map((c,i)=>`<button class="tile t${i}" data-c="${i}">${SHAPES[i]}<span>${esc(c)}</span></button>`).join('')}</div>
+  </div></div>`;
+  Snd.start('play');
+  const t0=performance.now(), bar=$('#tm i'), sec=$('#sec'); let done=false, lastS=-1;
+  const tick=()=>{ if(done) return; const el=performance.now()-t0, left=Math.max(0,lim-el), s=Math.ceil(left/1000);
+    bar.style.transform=`scaleX(${left/lim})`; if(s!==lastS){ sec.textContent=s+'s'; lastS=s; if(s<=5){ $('#tm').classList.add('low'); Snd.urgent=true; } }
+    if(left<=0) return pick(null); S.raf=requestAnimationFrame(tick); };
+  S.raf=requestAnimationFrame(tick);
+  const pick = async c=>{ if(done) return; done=true; cancelAnimationFrame(S.raf); Snd.stop(); const ms=Math.round(performance.now()-t0);
+    app.querySelectorAll('.tile').forEach((b,i)=>{ b.disabled=true; if(i!==c) b.classList.add('dim'); });
+    let r; try{ r = await api('qb_answer',{p_attempt:P.attempt_id,p_question:q.id,p_choice:c,p_time_ms:ms}); }catch(x){ toast(x.message); r={correct:false,points:0,streak:0,score:P.score,correct_choice:null}; }
+    P.score=r.score; P.streak=r.streak; P.log.push({q, pick:c, ...r}); Snd.sfx(r.correct?'right':'wrong'); feedback(r, c); };
+  app.querySelectorAll('.tile').forEach(b=>b.onclick=()=>pick(+b.dataset.c));
+}
+const HW_URL='https://inputtools.google.com/request?ime=handwriting&app=quizbeat&dbg=0&cs=1&oe=UTF-8';
+async function readInk(strokes, w, h, cv){
+  const ink=strokes.map(st=>[st.map(p=>Math.round(p[0])),st.map(p=>Math.round(p[1])),st.map(p=>Math.round(p[2]))]);
+  for(const lang of ['ms','en']){ try{
+    const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),8000);
+    const r=await fetch(HW_URL,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({options:'enable_pre_space',requests:[{writing_guide:{writing_area_width:Math.round(w),writing_area_height:Math.round(h)},ink,language:lang}]})});
+    clearTimeout(to); const j=await r.json(); const c=j&&j[0]==='SUCCESS'&&j[1]&&j[1][0]&&j[1][0][1]; if(c&&c.length) return c;
+  }catch(e){ break; } }
+  if(AI){ try{ const o=document.createElement('canvas'); o.width=cv.width; o.height=cv.height; const x=o.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,o.width,o.height); x.drawImage(cv,0,0);
+      const blob=await new Promise(ok=>o.toBlob(ok,'image/png'));
+      const r=await AI('This picture is a child\'s handwriting on a white writing pad (Malay school work). Reply with exactly the letters or words written, nothing else, no quotes. If nothing is readable reply ?',{images:[blob]});
+      const t=String(r.text||'').trim().replace(/^["']|["']$/g,''); if(t&&t!=='?') return [t]; }catch(e){} }
+  return null;
+}
+function showW(){
+  const P=S.play, q=P.questions[P.idx], lim=q.time_limit*1000, p=splitPic(q.text), bank=wBank(q.text), ans=wAns(q);
+  const kind = ans.replace(/\s/g,'').length<=1?'letter':(/\s/.test(ans.trim())?'line':'word');
+  app.innerHTML = `<div class="stage"><div class="wrap">
+    <div class="hud"><span class="pill">${(P.offset||0)+P.idx+1} / ${P.total||P.questions.length}</span><span class="pill" id="sec">${q.time_limit}s</span>
+      <span class="pill">${P.score.toLocaleString()} pts</span>${muteBtn()}</div>
+    ${clockHtml()}<div class="qtext pop">${p.pic?`<div class="pic">${picHtml(p.pic,"pimg")}</div>`:''}<div class="qt">${esc(p.text)}</div>${bank.length?`<div class="bank">${bank.map(b=>`<span>${esc(b)}</span>`).join('')}</div>`:''}</div>
+    <div class="timer" id="tm"><i></i></div><div style="height:12px"></div>
+    <div class="pad pad-${kind}"><canvas id="pad" aria-label="Write your answer here with your finger or pen"></canvas><span class="padhint" id="ph">Write here ✍ Tulis di sini</span></div>
+    <div class="row padbar"><button class="ghost" id="pu">Undo</button><button class="ghost" id="pc">Clear</button><span class="grow"></span><button class="acc" id="pk">Check ✓</button></div>
+    <div id="pty" class="hide card" style="margin-top:12px;color:#1c1f2e"><p style="margin:0 0 8px">Could not read the handwriting here. Type your answer instead:</p><div class="row"><input id="pti" class="grow" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer"><button class="acc" id="ptk">Check</button></div></div>
+  </div></div>`;
+  Snd.start('play');
+  const cv=$('#pad'), box=cv.parentElement, dpr=Math.max(1,window.devicePixelRatio||1); cv.width=box.clientWidth*dpr; cv.height=box.clientHeight*dpr;
+  const g=cv.getContext('2d'); g.scale(dpr,dpr); g.lineCap='round'; g.lineJoin='round'; g.strokeStyle='#1b1b2e'; g.lineWidth=kind==='letter'?9:6;
+  const strokes=[]; let cur=null; const t0=performance.now();
+  const redraw=()=>{ g.clearRect(0,0,cv.width,cv.height); strokes.forEach(st=>{ g.beginPath(); st.forEach((pt,k)=>k?g.lineTo(pt[0],pt[1]):g.moveTo(pt[0],pt[1])); if(st.length===1) g.lineTo(st[0][0]+.1,st[0][1]); g.stroke(); }); $('#ph').style.display=strokes.length?'none':''; };
+  const pos=e=>{ const r=cv.getBoundingClientRect(); return [e.clientX-r.left, e.clientY-r.top, Math.round(performance.now()-t0)]; };
+  cv.addEventListener('pointerdown',e=>{ if(done) return; e.preventDefault(); Snd.unlock&&Snd.unlock(); cv.setPointerCapture(e.pointerId); cur=[pos(e)]; strokes.push(cur); redraw(); });
+  cv.addEventListener('pointermove',e=>{ if(!cur) return; e.preventDefault(); (e.getCoalescedEvents?e.getCoalescedEvents():[e]).forEach(ev=>cur.push(pos(ev))); const n=cur.length; g.beginPath(); g.moveTo(cur[Math.max(0,n-2)][0],cur[Math.max(0,n-2)][1]); g.lineTo(cur[n-1][0],cur[n-1][1]); g.stroke(); });
+  const up=()=>{ cur=null; }; cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up); cv.addEventListener('pointerleave',up);
+  $('#pu').onclick=()=>{ if(done) return; strokes.pop(); redraw(); }; $('#pc').onclick=()=>{ if(done) return; strokes.length=0; redraw(); };
+  const bar=$('#tm i'), sec=$('#sec'); let done=false, lastS=-1;
+  const tick=()=>{ if(done) return; const el=performance.now()-t0, left=Math.max(0,lim-el), s=Math.ceil(left/1000);
+    bar.style.transform=`scaleX(${left/lim})`; if(s!==lastS){ sec.textContent=s+'s'; lastS=s; if(s<=5){ $('#tm').classList.add('low'); Snd.urgent=true; } }
+    if(left<=0) return submit(true); S.raf=requestAnimationFrame(tick); };
+  S.raf=requestAnimationFrame(tick);
+  const send=async(cands, ms, img)=>{ let r; try{ r=await api('qb_answer_write',{p_attempt:P.attempt_id,p_question:q.id,p_texts:cands,p_time_ms:ms}); }catch(x){ toast(x.message); r={correct:false,points:0,streak:0,score:P.score,correct_choice:null,written:cands[0]||null}; }
+    r.img=img; P.score=r.score; P.streak=r.streak; P.log.push({q, pick:r.correct?0:null, ...r}); Snd.sfx(r.correct?'right':'wrong'); feedback(r, cands.length?0:null); };
+  const submit=async timeout=>{ if(done) return; if(!strokes.length&&!timeout){ toast('Write your answer in the box first'); return; }
+    done=true; cancelAnimationFrame(S.raf); Snd.stop(); const ms=Math.round(performance.now()-t0); const img=strokes.length?cv.toDataURL('image/png'):null;
+    if(!strokes.length) return send([], ms, null);
+    $('#pk').disabled=true; $('#pk').textContent='Reading…'; $('#pu').disabled=true; $('#pc').disabled=true;
+    let c=await readInk(strokes, box.clientWidth, box.clientHeight, cv);
+    if(c){ const seen=new Set(); c=c.filter(x=>{ const k=normA(x); if(!k||seen.has(k)) return false; seen.add(k); return true; }).slice(0, kind==='letter'?2:3); return send(c, ms, img); }
+    $('#pk').textContent='Check ✓'; $('#pty').classList.remove('hide'); const ti=$('#pti'); ti.focus();
+    const go=()=>{ const v=ti.value.trim(); if(!v) return toast('Type your answer first'); $('#ptk').disabled=true; send([v], ms, img); };
+    $('#ptk').onclick=go; ti.onkeydown=e=>{ if(e.key==='Enter') go(); }; };
+  $('#pk').onclick=()=>submit(false);
+}
+function feedback(r, c){
+  const P=S.play, last=P.idx===P.questions.length-1, q=P.questions[P.idx];
+  const head = r.correct ? 'Correct!' : (c==null ? 'Time\'s up!' : 'Not quite');
+  app.innerHTML = `<div class="stage" style="background:${r.correct?'radial-gradient(circle at 50% 30%,#2fb56c,#16733f)':'radial-gradient(circle at 50% 30%,#e86a6d,#a8282c)'}"><div class="wrap feedback" style="max-width:560px">${clockHtml()}
+    <div class="disp pop">${head}</div>
+    ${r.correct?`<p class="big pop" style="margin:16px 0 0">+${r.points.toLocaleString()}</p>${r.bonus?`<p class="pill" style="display:inline-block">Streak ${r.streak}: +${r.bonus} bonus</p>`:''}`
+      : (r.correct_choice!=null?`<p style="font-size:22px;margin:18px 0 0">The answer was <b>${esc(isW(q)?wAns(q):q.choices[r.correct_choice])}</b></p>`:'<p style="font-size:20px">Keep going, you can do it.</p>')}
+    ${isW(q)&&(r.img||r.written)?`<div class="wrote">${r.img?`<img src="${r.img}" alt="Your handwriting">`:''}<p>QuizBeat read: <b>${esc(r.written||'nothing')}</b></p></div>`:''}
+    <p style="font-size:20px;margin-top:22px">Total: <b>${P.score.toLocaleString()}</b> points</p>
+    <button class="acc" id="nx" style="margin-top:16px;min-width:200px">${last?'See my result':'Next question'}</button></div></div>`;
+  const go=()=>{ clearTimeout(S.autoT); if(last) finish(); else { P.idx++; showQ(); } };
+  $('#nx').onclick=go; $('#nx').focus(); S.autoT=setTimeout(go, isW(q)?8000:6000);
+}
+async function finish(){
+  const P=S.play; if(P.finishing) return; P.finishing=true; clearInterval(S.quizI); clearTimeout(S.autoT); let r; try{ r = await api('qb_finish_attempt',{p_attempt:P.attempt_id}); }catch(x){ r={score:P.score,correct:P.log.filter(l=>l.correct).length,total:P.questions.length,rank:null,players:null}; }
+  Snd.sfx('end'); const pct=Math.round(100*r.correct/(r.total||1));
+  const msg = P.timeUp ? 'Time\'s up! Well done for trying.' : pct===100?'Perfect score!':pct>=80?'Brilliant work!':pct>=50?'Nice effort!':'Good try, practice makes perfect!';
+  app.innerHTML = `<div class="stage"><canvas class="confetti" id="cf"></canvas><div class="wrap" style="text-align:center">
+    <p class="pill" style="display:inline-block">${esc(P.title)}</p><h1 class="pop" style="font-size:clamp(36px,6vw,56px);margin-top:18px">${msg}</h1>
+    <div class="big" style="margin-top:12px;color:var(--acc)">${r.score.toLocaleString()}</div><p style="margin:0;font-size:20px">points</p>
+    <p style="font-size:20px">${r.correct} of ${r.total} correct${r.rank&&S.user.role==='student'?` · #${r.rank} of ${r.players} players so far`:''}</p>
+    <div class="row" style="justify-content:center"><button class="acc" id="hm">Back to quizzes</button>${S.guest?'<button class="ghost" id="nextS" style="color:inherit;border-color:rgba(255,255,255,.5)">Next student · Murid seterusnya</button>':''}</div>
+    <div class="card" style="text-align:left;margin-top:24px"><h3 style="font-size:26px;margin-bottom:10px">Your answers</h3>
+    ${P.log.map((l,i)=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><b>${i+1}. ${qLabel(l.q.text)}</b><br>
+      <span style="color:${l.correct?'var(--ok)':'var(--bad)'};font-weight:800">${l.correct?'Correct':'Wrong'}</span> · ${isW(l.q)?'You wrote: '+(l.written?esc(l.written):'no answer'):'You picked: '+(l.pick==null?'no answer':esc(l.q.choices[l.pick]))}
+      ${!l.correct&&l.correct_choice!=null?' · Answer: <b>'+esc(isW(l.q)?wAns(l.q):l.q.choices[l.correct_choice])+'</b>':''} · +${l.points}</div>`).join('')}</div>
+  </div></div>`;
+  $('#hm').onclick=()=>{ S.play=null; route(S.user.role==='student'?'home':'play'); };
+  if($('#nextS')) $('#nextS').onclick=()=>{ S.play=null; logout(); };
+  confetti($('#cf'));
+}
+function confetti(cv){ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return; const x=cv.getContext('2d'); const W=cv.width=cv.offsetWidth, H=cv.height=cv.offsetHeight;
+  const cols=['#e5484d','#2f80ed','#f5b700','#8e44ad','#f4f1e6']; const ps=Array.from({length:140},()=>({x:Math.random()*W,y:-Math.random()*H,v:2+Math.random()*3,s:5+Math.random()*7,c:cols[Math.random()*5|0],r:Math.random()*6}));
+  let f=0; const run=()=>{ x.clearRect(0,0,W,H); ps.forEach(p=>{ p.y+=p.v; p.x+=Math.sin((f+p.r*10)/20); x.fillStyle=p.c; x.save(); x.translate(p.x,p.y); x.rotate(p.r+f/20); x.fillRect(-p.s/2,-p.s/2,p.s,p.s*0.6); x.restore(); }); if(++f<260) requestAnimationFrame(run); else x.clearRect(0,0,W,H); }; run(); }
+
+// ===================== Teacher dashboard =====================
+function shell(active, inner){
+  const isAdmin = S.user.role==='admin';
+  app.innerHTML = `<header class="top"><div class="logo">Quiz<b>Beat</b></div><span class="school"><span class="bell" aria-hidden="true"><svg viewBox="0 0 24 24" width="70%" height="70%"><path d="M12 3c-.8 0-1.4.6-1.4 1.4v.5C7.9 5.5 6 7.9 6 10.7V15l-1.6 2.2c-.3.5 0 1.1.6 1.1h14c.6 0 .9-.6.6-1.1L18 15v-4.3c0-2.8-1.9-5.2-4.6-5.8v-.5C13.4 3.6 12.8 3 12 3zm-2 16.3a2 2 0 0 0 4 0z" fill="#c62828"/></svg></span><span>SJKC Yeong Seng 养成华小</span></span>
+    <span class="grow"></span><span class="small who2">${esc(S.user.display_name)}</span><button class="sm ghost" id="out" style="color:var(--chalk);border-color:rgba(255,255,255,.45)">Log out</button>
+    <nav class="nav"><button data-v="quizzes" class="${active==='quizzes'?'on':''}">Quizzes</button><button data-v="people" class="${active==='people'?'on':''}">${isAdmin?'Teachers & students':'Students'}</button><button data-v="play">Play as student</button></nav>
+</header>
+    <main class="main" id="main">${inner}</main><footer class="main row small muted" style="padding-top:0">Theme ${skinPicker()}</footer>`;
+  app.querySelectorAll('.nav [data-v]').forEach(b=>b.onclick=()=>route(b.dataset.v)); $('#out').onclick=logout;
+}
+async function viewQuizzes(){
+  shell('quizzes', `<div class="row"><h1 class="grow" style="font-size:40px">Your quizzes</h1><button class="acc" id="scanNew">Scan a paper quiz</button><button class="pri" id="new">New quiz</button></div><div class="list" id="ql" style="margin-top:18px"><p class="muted">Loading…</p></div>`);
+  $('#new').onclick=()=>openEditor(null); $('#scanNew').onclick=()=>openEditor(null,true);
+  try{ const list = await api('qb_list_quizzes');
+    $('#ql').innerHTML = list.length ? list.map(q=>`<div class="qz"><div><h3 style="font-size:22px">${esc(q.title)}</h3>
+      <div class="row small muted" style="margin-top:4px"><span class="badge ${q.published?'live':''}">${q.published?'Live for students':'Draft'}</span>
+      <span>${q.question_count} questions</span><span>Class ${esc(q.class_name)}</span><span>${q.attempt_count} finished plays</span>${q.avg_pct!=null?`<span>Average ${q.avg_pct}% correct</span>`:''}${S.user.role==='admin'?`<span>By ${esc(q.owner)}</span>`:''}</div></div>
+      <div class="row"><button class="sm pri" data-r="${esc(q.id)}">Results</button><button class="sm" data-e="${esc(q.id)}">Edit</button></div></div>`).join('')
+      : '<div class="card"><h3>No quizzes yet</h3><p>Create one by typing questions, or scan a photo of a paper quiz.</p></div>';
+    app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>openEditor(b.dataset.e));
+    app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>viewResults(b.dataset.r));
+  }catch(x){ $('#ql').innerHTML=`<p class="err">${esc(x.message)}</p>`; }
+}
+const blankQ = () => ({text:'✍', choices:['','','',''], correct:0, time_limit:60, points:1000});
+async function openEditor(id, scan){
+  S.view='quizzes';
+  if(id){ try{ S.edit = await api('qb_get_quiz',{p_quiz:id}); }catch(x){ return toast(x.message); } }
+  else S.edit = {title:'', description:'', class_name:'All', published:false, max_attempts:3, unlimited_tries:true, show_answers:true, quiz_minutes:0, questions:scan?[]:[blankQ()]};
+  renderEditor(scan);
+}
+function renderEditor(scanOpen){
+  const E=S.edit;
+  shell('quizzes', `<div class="row"><button class="ghost sm" id="bk">← All quizzes</button><span class="grow"></span>
+    ${E.id?'<button class="danger sm" id="del">Delete quiz</button>':''}<button class="pri" id="sv">Save quiz</button></div>
+    <h1 style="font-size:36px;margin:14px 0">${E.id?'Edit quiz':'New quiz'}</h1>
+    <div class="card" style="box-shadow:none;border:2px solid var(--line)"><div class="form2">
+      <div style="grid-column:1/-1"><label for="et">Title</label><input id="et" value="${esc(E.title)}" placeholder="e.g. Chapter 3: Fractions"></div>
+      <div style="grid-column:1/-1"><label for="ed">Short description</label><input id="ed" value="${esc(E.description)}"></div>
+      <div><label for="ec">For class</label><input id="ec" value="${esc(E.class_name)}" placeholder="All, 2A, 2B…"></div>
+      <div><label for="ea">Tries per student</label><select id="ea"><option value="0" ${E.unlimited_tries?'selected':''}>Unlimited</option>${[1,2,3,5,10].map(n=>`<option value="${n}" ${!E.unlimited_tries&&+E.max_attempts===n?'selected':''}>${n}</option>`).join('')}</select></div>
+      <div><label for="es">After each question</label><select id="es"><option value="1" ${E.show_answers?'selected':''}>Show the right answer</option><option value="0" ${!E.show_answers?'selected':''}>Hide answers (exam style)</option></select></div>
+      <div><label for="em">Whole quiz time limit</label><select id="em">${[[0,'No limit'],[5,'5 minutes'],[10,'10 minutes'],[15,'15 minutes'],[20,'20 minutes'],[30,'30 minutes'],[45,'45 minutes'],[60,'1 hour'],[90,'1.5 hours']].map(([v,l])=>`<option value="${v}" ${(+E.quiz_minutes||0)===v?'selected':''}>${l}</option>`).join('')}</select></div>
+      <div><label for="ep">Status</label><select id="ep"><option value="0" ${!E.published?'selected':''}>Draft (hidden)</option><option value="1" ${E.published?'selected':''}>Live for students</option></select></div>
+    </div></div>
+    <div class="scan" style="margin-top:18px" id="scanBox">
+      <div class="row"><div class="grow"><h3 style="font-size:22px">Add questions from a paper quiz</h3><p class="small muted" style="margin:2px 0 0">Take a photo or upload a picture. QuizBeat reads it and adds draft questions below, marked in yellow for you to check.</p></div>
+      <button class="sm" id="scanT">${scanOpen?'Hide':'Open'}</button></div>
+      <div id="scanBody" class="${scanOpen?'':'hide'}" style="display:grid;gap:10px">
+        <div class="row"><label class="acc" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--acc);color:#1b1b1b;cursor:pointer;margin:0">Choose or take photo<input type="file" id="sf" accept="image/*" capture="environment" class="hide"></label>
+        <select id="slang" style="width:auto" aria-label="Quiz language"><option value="eng">English</option><option value="chi_sim">中文</option><option value="msa">Bahasa Melayu</option><option value="eng+chi_sim">English + 中文</option></select><span class="small muted" id="sst">${AI?'AI reading is on.':'Uses text recognition (printed text works best).'}</span></div>
+        <img id="sim" class="hide" alt="Uploaded quiz photo">
+        <label for="stx">Or paste the quiz text</label>
+        <textarea id="stx" placeholder="1. What is 3 + 4?&#10;A. 6  B. 7  C. 8  D. 9&#10;Answer: B"></textarea>
+        <div class="row"><button class="sm pri" id="sparse">Turn text into questions</button><span class="small muted">Tip: write "Answer: B" under a question, or put * after the right choice.</span></div>
+      </div></div>
+    <div class="row" style="margin:22px 0 10px"><h2 class="grow" style="font-size:28px">Questions (${E.questions.length})</h2><button class="sm" id="pv" ${E.id?'':'disabled'} title="Save first">Preview as student</button></div>
+    <div class="list" id="qs">${E.questions.map((q,i)=>qEditor(q,i)).join('')}</div>
+    <div class="row" style="margin-top:14px"><button class="acc" id="addq">+ Add question</button><span class="grow"></span><button class="pri" id="sv2">Save quiz</button></div>`);
+  const bindHead = ()=>{ E.title=$('#et').value; E.description=$('#ed').value; E.class_name=$('#ec').value; E.unlimited_tries=$('#ea').value==='0'; if(!E.unlimited_tries) E.max_attempts=+$('#ea').value; E.show_answers=$('#es').value==='1'; E.published=$('#ep').value==='1'; E.quiz_minutes=+$('#em').value; };
+  ['#et','#ed','#ec','#ea','#es','#ep','#em'].forEach(s=>$(s).addEventListener('change',bindHead));
+  $('#bk').onclick=()=>route('quizzes');
+  $('#addq').onclick=()=>{ bindHead(); E.questions.push(blankQ()); renderEditor(); $('#qs').lastElementChild?.scrollIntoView({behavior:'smooth',block:'center'}); };
+  $('#scanT').onclick=()=>{ $('#scanBody').classList.toggle('hide'); $('#scanT').textContent=$('#scanBody').classList.contains('hide')?'Open':'Hide'; };
+  $('#pv').onclick=()=>route('play');
+  const save = async()=>{ bindHead(); const flagged=E.questions.filter(q=>q.flag).length;
+    try{ const id = await api('qb_save_quiz',{p_quiz:{...E, questions:E.questions.map(q=>{ const ch=q.choices.map(c=>String(c||'').trim()).filter(Boolean); if(isW(q)&&ch.length===1) ch.push(ch[0]); const corr=isW(q)?(ch.length?0:-1):ch.indexOf(q.choices[q.correct]?.trim()); return {id:q.id, text:q.text, choices:ch, correct:corr<0?99:corr, time_limit:q.time_limit, points:q.points}; })}});
+      await api('qb_set_quiz_timer',{p_quiz:id,p_minutes:+E.quiz_minutes||0}); try{ await api('qb_set_quiz_tries',{p_quiz:id,p_unlimited:!!E.unlimited_tries}); }catch(x){} const fl=E.questions.map(q=>q.flag?{flag:true,unsure:q.unsure}:null); S.edit = await api('qb_get_quiz',{p_quiz:id}); S.edit.questions.forEach((q,i)=>fl[i]&&Object.assign(q,fl[i])); renderEditor(); toast(flagged?`Saved. ${flagged} scanned question(s) still marked yellow: please check them.`:'Saved'); }
+    catch(x){ toast(x.message); } };
+  $('#sv').onclick=save; $('#sv2').onclick=save;
+  if(E.id) $('#del').onclick=()=>{ const b=$('#del'); if(b.dataset.sure){ api('qb_delete_quiz',{p_quiz:E.id}).then(()=>{ toast('Quiz deleted'); route('quizzes'); }).catch(x=>toast(x.message)); } else { b.dataset.sure=1; b.textContent='Tap again to delete'; setTimeout(()=>{ b.textContent='Delete quiz'; delete b.dataset.sure; },3000); } };
+  const qs=$('#qs');
+  qs.addEventListener('input', e=>{ const t=e.target, i=+t.closest('[data-i]')?.dataset.i; if(isNaN(i)) return; const q=E.questions[i];
+    if(t.dataset.f==='text') q.text=t.value; if(t.dataset.f==='choice') q.choices[+t.dataset.k]=t.value; if(t.dataset.f==='time') q.time_limit=+t.value; if(t.dataset.f==='points') q.points=+t.value;
+    if(t.dataset.f==='correct') q.correct=+t.value;
+    if(t.dataset.f==='wtext') q.text=wCompose(t.value, wParts(q).bank); if(t.dataset.f==='bank') q.text=wCompose(wParts(q).text, t.value);
+    if(t.dataset.f==='wans'){ q.choices[0]=t.value; q.correct=0; }
+    if(t.dataset.f==='walt'){ q.choices=[q.choices[0]||'', ...t.value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,3)]; while(q.choices.length<4) q.choices.push(''); }
+    if(t.dataset.f==='kind'){ bindHead(); if(t.value==='w'&&!isW(q)){ const a=q.choices[q.correct]||''; q.text=wCompose(q.text,''); q.choices=[a,'','','']; q.correct=0; q.time_limit=Math.max(q.time_limit,60); }
+      else if(t.value==='c'&&isW(q)){ q.text=wParts(q).text; q.choices=[wAns(q),'','','']; q.correct=0; } renderEditor(); } });
+  qs.addEventListener('click', e=>{ const b=e.target.closest('button[data-op]'); if(!b) return; bindHead(); const i=+b.closest('[data-i]').dataset.i, Q=E.questions;
+    if(b.dataset.op==='del') Q.splice(i,1); if(b.dataset.op==='up'&&i>0) [Q[i-1],Q[i]]=[Q[i],Q[i-1]]; if(b.dataset.op==='down'&&i<Q.length-1) [Q[i+1],Q[i]]=[Q[i],Q[i+1]];
+    if(b.dataset.op==='ok') delete Q[i].flag; if(b.dataset.op==='dup') Q.splice(i+1,0,{...Q[i],id:undefined,choices:[...Q[i].choices]}); renderEditor(); });
+  // scanning
+  $('#sparse').onclick=()=>{ bindHead(); const got=parseQuiz($('#stx').value); if(!got.length) return toast('No questions found. Number each question (1. 2. 3.) and letter the choices (A. B. C. D.).'); addScanned(got); };
+  $('#sf').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; bindHead(); const img=$('#sim'); img.src=URL.createObjectURL(f); img.classList.remove('hide');
+    const st=$('#sst'); try{ const got = await scanPhoto(f, m=>st.textContent=m); if(!got.length){ st.textContent='Could not find questions in the photo. The text it read is in the box below: fix it and press "Turn text into questions".'; return; } addScanned(got); }
+    catch(x){ st.textContent='Scan failed: '+x.message; } };
+}
+function addScanned(list){ const E=S.edit; E.questions = E.questions.filter(q=>q.text.trim()||q.choices.some(c=>c.trim())); list.forEach(q=>{ const ch=[...q.choices]; while(ch.length<4) ch.push('');
+  E.questions.push({text:q.text, choices:ch.slice(0,4), correct:q.correct??0, time_limit:20, points:1000, flag:true, unsure:q.correct==null||q.low}); });
+  renderEditor(); toast(`Added ${list.length} question(s). Check the yellow ones, then save.`); }
+const wParts = q => { const t=String(q.text||'').replace(/^✍/,''); const b=wBank(q.text); return {text:t.replace(/\n\[[^\]\n]*\]\s*$/,''), bank:b.join(' ')}; };
+const wCompose = (text, bank) => '✍'+String(text||'')+(String(bank||'').trim()?'\n['+String(bank).trim().split(/[\s,]+/).filter(Boolean).join(' ')+']':'');
+function qEditor(q,i){
+  const W=isW(q), wp=W?wParts(q):null, alts=W?[...new Set(q.choices.slice(1).map(c=>String(c||'').trim()).filter(c=>c&&c!==String(q.choices[0]||'').trim()))]:[];
+  const typeSel = `<label style="margin:0" for="ty${i}">Type</label><select id="ty${i}" data-f="kind" style="width:auto"><option value="w" ${W?'selected':''}>Handwriting</option><option value="c" ${W?'':'selected'}>Multiple choice</option></select>`;
+  return `<div class="qedit ${q.flag?'flag':''}" data-i="${i}">
+    <div class="row"><b class="grow">Question ${i+1}</b>${q.flag?`<span class="badge" style="background:var(--acc);color:#1b1b1b">${q.unsure?'Scanned: answer not sure, please pick':'Scanned: please check'}</span><button class="sm" data-op="ok">Looks right</button>`:''}
+      <button class="sm ghost" data-op="up" aria-label="Move up">↑</button><button class="sm ghost" data-op="down" aria-label="Move down">↓</button><button class="sm ghost" data-op="dup">Copy</button><button class="sm danger" data-op="del">Remove</button></div>
+    <div class="row small">${typeSel}</div>
+    ${W?`<textarea data-f="wtext" rows="2" style="min-height:60px" placeholder="Question. Tip: start with an emoji and | for a big picture, e.g. 🍎|Tulis perkataan berdasarkan gambar.">${esc(wp.text)}</textarea>
+    <div class="form2"><div><label>Correct answer</label><input data-f="wans" value="${esc(String(q.choices[0]||'').replace(/^~/,''))}" placeholder="e.g. epal"></div>
+      <div><label>Also accept (optional, comma between)</label><input data-f="walt" value="${esc(alts.join(', '))}" placeholder="e.g. ~bunga  (~ means: contains these words)"></div>
+      <div style="grid-column:1/-1"><label>Word box shown to pupils (optional)</label><input data-f="bank" value="${esc(wp.bank)}" placeholder="e.g. pintu cincin cawan beg"></div></div>
+    <p class="small muted" style="margin:0">Pupils write the answer by hand. Capital letters and full stops are ignored when checking.</p>`:`<textarea data-f="text" rows="2" style="min-height:60px" placeholder="Type the question. Tip: start with an emoji and | for a big picture, e.g. 🍎|Pilih perkataan yang betul.">${esc(q.text)}</textarea>
+    <div class="choices">${[0,1,2,3].map(k=>`<div class="choice c${k}b"><input type="radio" name="cr${i}" value="${k}" data-f="correct" ${q.correct===k?'checked':''} aria-label="Mark choice ${k+1} correct"><input data-f="choice" data-k="${k}" value="${esc(q.choices[k]||'')}" placeholder="Choice ${k+1}${k>1?' (optional)':''}"></div>`).join('')}</div>`}
+    <div class="row small">${W?'':'<span class="muted">Tick the circle next to the right answer.</span>'}<span class="grow"></span>
+      <label style="margin:0" for="tl${i}">Time</label><select id="tl${i}" data-f="time" style="width:auto">${[5,10,15,20,30,45,60,90,120].map(s=>`<option value="${s}" ${q.time_limit===s?'selected':''}>${s} s</option>`).join('')}</select>
+      <label style="margin:0" for="pt${i}">Points</label><select id="pt${i}" data-f="points" style="width:auto"><option value="1000" ${q.points===1000?'selected':''}>Standard</option><option value="2000" ${q.points===2000?'selected':''}>Double</option><option value="0" ${q.points===0?'selected':''}>No points</option></select></div></div>`;
+}
+// --- photo / text to questions ---
+let AI = null;
+try{ if(window.claude && window.claude.use) window.claude.use('sample').then(s=>{ AI=s; }).catch(()=>{}); }catch(e){}
+async function scanPhoto(file, status){
+  if(AI){ status('Reading the photo with AI…');
+    try{ const r = await AI(`You are reading a photo of a school quiz. Extract every multiple-choice question. Reply with JSON only, no other text, in this shape: {"questions":[{"text":"question text","choices":["A text","B text","C text","D text"],"correct":1,"sure":true}]}. "correct" is the 0-based index of the right choice: use the answer key if the paper shows one (circled, ticked, written answer line); otherwise choose the factually right answer and set "sure" to false. Use 2 to 4 choices, keep the original wording and language, drop the letter labels. If a question is not multiple-choice, write 4 sensible choices for it and set "sure" to false.`, {images:[file], modelTier:'default'});
+      const m = r.text.match(/\{[\s\S]*\}/); const j = JSON.parse(m?m[0]:r.text);
+      const out = (j.questions||[]).filter(q=>q.text&&Array.isArray(q.choices)&&q.choices.length>=2).map(q=>({text:String(q.text), choices:q.choices.slice(0,4).map(String), correct:Number.isInteger(q.correct)&&q.correct<q.choices.length?q.correct:null, low:q.sure===false}));
+      status(`AI found ${out.length} question(s).`); return out;
+    }catch(e){ status('AI reading did not work ('+(e.message||e.code)+'). Trying text recognition…'); }
+  }
+  if(!window.Tesseract){ status('Loading text recognition (first time takes a moment)…');
+    await new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'; s.onload=ok; s.onerror=()=>no(new Error('could not load text recognition')); document.head.appendChild(s); }); }
+  const res = await Tesseract.recognize(file, ($('#slang')&&$('#slang').value)||'eng', {logger:m=>{ if(m.status==='recognizing text') status('Reading text… '+Math.round(m.progress*100)+'%'); }});
+  const text = res.data.text||''; $('#stx').value = text; const out = parseQuiz(text);
+  status(out.length?`Found ${out.length} question(s) from the text.`:'Read the text but could not split it into questions.'); return out;
+}
+function parseQuiz(raw){
+  const lines = String(raw).replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(Boolean); const out=[]; let cur=null;
+  const optRe = /(?:^|\s)\(?([A-Da-d])[\.\):、．]\s*/g;
+  const push = ()=>{ if(cur && cur.choices.length>=2) out.push(cur); cur=null; };
+  for(let line of lines){
+    const ans = line.match(/^(?:ans(?:wer)?|key|jawapan|答案)\s*[:：\-]?\s*\(?([A-Da-d])\)?/i);
+    if(ans && cur){ cur.correct = 'abcd'.indexOf(ans[1].toLowerCase()); continue; }
+    const qm = line.match(/^(?:Q(?:uestion)?\s*)?(\d{1,3})\s*[\.\)、:]\s*(.+)$/i);
+    if(qm && !/^\(?[A-Da-d][\.\)]/.test(line)){ push(); cur={text:qm[2], choices:[], correct:null}; line='';
+      const inl = qm[2].search(/\s\(?[Aa][\.\)、．]\s*/); if(inl>0){ cur.text=qm[2].slice(0,inl).trim(); line=qm[2].slice(inl).trim(); } }
+    if(!line || !cur) continue;
+    if(/^\(?[A-Da-d][\.\):、．]\s*\S/.test(line)){
+      const parts=[]; let m; optRe.lastIndex=0; const idx=[]; while((m=optRe.exec(line))) idx.push({k:m[1],at:m.index,end:optRe.lastIndex});
+      idx.forEach((p,j)=>parts.push(line.slice(p.end, j+1<idx.length?idx[j+1].at:undefined).trim()));
+      parts.forEach(p=>{ let t=p; if(/[\*✓✔]\s*$|\(correct\)\s*$/i.test(t)){ t=t.replace(/\s*([\*✓✔]|\(correct\))\s*$/i,''); cur.correct=cur.choices.length; } if(cur.choices.length<4) cur.choices.push(t); });
+    } else if(!cur.choices.length) cur.text += ' ' + line;
+    else cur.choices[cur.choices.length-1] += ' ' + line;
+  }
+  push(); return out.map(q=>({...q, correct: q.correct!=null && q.correct<q.choices.length ? q.correct : null}));
+}
+
+// --- results ---
+const qShort = t => { const p=splitPic(t); let x=p.text; if(x.includes('\n\n')) x=x.split('\n\n').pop(); return (p.pic&&!/^img:/.test(p.pic)?p.pic+'  ':'')+x.replace(/\n+/g,' · '); };
+const qCell = t => { const p=splitPic(t); return (/^img:/.test(p.pic)?picHtml(p.pic,'pimg xs')+' ':'')+esc(qShort(t)); };
+const fmtDate = d => d ? new Date(d).toLocaleString([], {day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'}) : '';
+const givenTxt = (q,n) => !n ? '' : (isW(q) ? (n.written||'') : (n.choice!=null ? (q.choices[n.choice]??'') : ''));
+const rightTxt = q => isW(q) ? wAns(q) : (q.choices[q.correct]??'');
+async function viewResults(id, opt={}){
+  if(!opt.keep) shell('quizzes', '<p class="muted">Loading results…</p>');
+  let R, A; try{ [R, A] = await Promise.all([api('qb_quiz_results',{p_quiz:id}), api('qb_quiz_answers',{p_quiz:id}).catch(()=>[])]); }catch(x){ $('#main').innerHTML=`<p class="err">${esc(x.message)}</p>`; return; }
+  S.res = {id, R, A}; if(opt.sheet) return viewSheet(opt.sheet);
+  const done = R.attempts.filter(a=>a.finished_at), best = {}; done.forEach(a=>{ if(!best[a.username]||a.score>best[a.username].score) best[a.username]=a; });
+  const avgPct = done.length?Math.round(done.reduce((s,a)=>s+100*a.correct/(a.total||1),0)/done.length):null;
+  const qp = R.questions.map((q,i)=>{ const an=A.filter(n=>n.question_id===q.id); const answered=A.length?an.length:q.answered, right=A.length?an.filter(n=>n.is_correct).length:q.right;
+    const wrongs={}; an.filter(n=>!n.is_correct).forEach(n=>{ const t=givenTxt(q,n)||'(blank)'; wrongs[t]=(wrongs[t]||0)+1; });
+    return {...q, i, answered, right, wrong:answered-right, pct:answered?Math.round(100*right/answered):null, wrongs:Object.entries(wrongs).sort((x,y)=>y[1]-x[1]).slice(0,4)}; });
+  const hard = qp.filter(q=>q.pct!=null).sort((a,b)=>a.pct-b.pct)[0];
+  const csv = ['Name,Class,Date,Points,Correct,Total,Percent,Duration (min)'].concat(R.attempts.map(a=>[a.student,a.class_name||'',fmtDate(a.finished_at||a.started_at),a.score,a.correct,a.total,Math.round(100*a.correct/(a.total||1)),(a.seconds/60).toFixed(1)].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','))).join('\n');
+  const order = S.qOrder||'num', rows = order==='hard' ? [...qp].sort((a,b)=>(a.pct??101)-(b.pct??101)) : qp;
+  const fin = R.attempts.filter(a=>a.finished_at);
+  $('#main').innerHTML = `<div class="row"><button class="ghost sm" id="bk">← All quizzes</button><span class="grow"></span><button class="sm" id="rf">Refresh</button><button class="sm" id="cp">Copy for Excel</button>${window.claude?'':'<button class="sm" id="dl">Download CSV</button>'}</div>
+    <h1 style="font-size:36px;margin:14px 0 4px">${esc(R.quiz.title)}</h1><p class="muted" style="margin:0">Class ${esc(R.quiz.class_name)}</p>
+    <div class="stats"><div class="stat"><b>${Object.keys(best).length}</b>students finished</div><div class="stat"><b>${avgPct??'–'}${avgPct!=null?'%':''}</b>average correct</div>
+      <div class="stat"><b>${R.not_started.length}</b>not played yet</div><div class="stat"><b>${hard?'Q'+(hard.i+1):'–'}</b>${hard?`hardest question (${hard.pct}% right)`:'hardest question'}</div></div>
+    <div class="tabs row" role="tablist"><button class="sm ${S.resTab!=='q'?'pri':'ghost'}" data-tab="s">Pupils and result sheets</button><button class="sm ${S.resTab==='q'?'pri':'ghost'}" data-tab="q">Question dashboard</button></div>
+    <div id="tabS" class="${S.resTab==='q'?'hide':''}">
+    <div class="row" style="margin:18px 0 10px"><h2 class="grow" style="font-size:26px">Scores</h2>${fin.length?`<button class="sm acc" id="pall">Print all result sheets (${fin.length})</button>`:''}</div>
+    ${R.attempts.length?`<table class="stack"><thead><tr><th>Name</th><th>Class</th><th>Date</th><th class="n">Points</th><th class="n">Correct</th><th class="n">Duration</th><th>Result sheet</th></tr></thead><tbody>
+      ${R.attempts.map(a=>`<tr><td><b>${esc(a.student)}</b></td><td>${esc(a.class_name||'')}</td><td>${esc(fmtDate(a.finished_at||a.started_at))}${a.finished_at?'':' <span class="muted small">(not finished)</span>'}</td><td class="n">${a.score.toLocaleString()}</td><td class="n">${a.correct} / ${a.total}</td><td class="n">${Math.floor(a.seconds/60)}m ${a.seconds%60}s</td><td><button class="sm" data-sheet="${a.id}">View / print</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">No one has played yet.</p>'}
+    ${R.not_started.length?`<p class="small"><b>Not played yet:</b> ${R.not_started.map(esc).join(', ')}</p>`:''}
+    </div>
+    <div id="tabQ" class="${S.resTab==='q'?'':'hide'}">
+    <div class="row" style="margin:18px 0 6px"><h2 class="grow" style="font-size:26px">Question dashboard</h2><span class="small muted">Sort</span><button class="sm ${order==='num'?'pri':'ghost'}" data-ord="num">Question order</button><button class="sm ${order==='hard'?'pri':'ghost'}" data-ord="hard">Hardest first</button><button class="sm" id="pq">Print</button></div>
+    <p class="small muted" style="margin:0 0 10px"><span class="key ok"></span> Right <span class="key bad"></span> Wrong. Percent of all answers to each question.</p>
+    <div class="qdash" id="qdash">${rows.map(q=>`<div class="qd"><div class="qd-n">Q${q.i+1}</div><div class="qd-t"><b>${qLabel(q.text)}</b>
+        <div class="small muted">Answer: <b style="color:var(--ink)">${esc(rightTxt(q))}</b>${q.wrongs.length?` · Wrong answers given: ${q.wrongs.map(([t,c])=>`${esc(t)} ×${c}`).join(', ')}`:''}</div>
+        <div class="rw" role="img" aria-label="${q.pct==null?'No answers yet':`${q.pct}% right, ${100-q.pct}% wrong`}">${q.answered?`<i class="r" style="width:${q.pct}%">${q.pct>=12?q.pct+'%':''}</i><i class="w" style="width:${100-q.pct}%">${100-q.pct>=12?(100-q.pct)+'%':''}</i>`:'<span class="small muted" style="padding:0 8px">No answers yet</span>'}</div></div>
+        <div class="qd-c"><span class="okc">✓ ${q.right}</span><span class="badc">✗ ${q.wrong}</span>${q.avg_ms?`<span class="small muted">${(q.avg_ms/1000).toFixed(0)} s avg</span>`:''}</div></div>`).join('')}</div>
+    </div>`;
+  $('#bk').onclick=()=>route('quizzes'); $('#rf').onclick=()=>viewResults(id);
+  app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ S.resTab=b.dataset.tab; viewResults(id,{keep:true}); });
+  app.querySelectorAll('[data-ord]').forEach(b=>b.onclick=()=>{ S.qOrder=b.dataset.ord; viewResults(id,{keep:true}); });
+  app.querySelectorAll('[data-sheet]').forEach(b=>b.onclick=()=>viewSheet(b.dataset.sheet));
+  if($('#pall')) $('#pall').onclick=()=>printHtml(fin.map(a=>sheetHtml(a,false)).join(''));
+  $('#pq').onclick=()=>printHtml(`<section class="sheet">${sheetHead()}<h2>${esc(R.quiz.title)}: question dashboard</h2><p>${Object.keys(best).length} pupils finished · average ${avgPct??'–'}% correct</p><div class="qdash">${$('#qdash').innerHTML}</div></section>`);
+  $('#cp').onclick=async()=>{ try{ await navigator.clipboard.writeText(csv.replace(/","/g,'"\t"')); toast('Copied. Paste into Excel or Google Sheets.'); }catch(e){ toast('Copy was blocked by the browser.'); } };
+  if($('#dl')) $('#dl').onclick=()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'})); a.download=R.quiz.title.replace(/[^\w\- ]+/g,'')+' results.csv'; document.body.appendChild(a); a.click(); a.remove(); };
+}
+const sheetHead = () => `<header class="sh-h"><div class="sh-school"><span class="sh-bell">🔔</span><div><b>SJKC Yeong Seng 养成华小</b><br><span>QuizBeat result sheet</span></div></div><div class="sh-date">Printed ${esc(new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}))}</div></header>`;
+function sheetHtml(a, screen){
+  const {R, A} = S.res, mine = A.filter(n=>n.attempt_id===a.id), pct = Math.round(100*a.correct/(a.total||1));
+  return `<section class="sheet">${sheetHead()}
+    <h2>${esc(R.quiz.title)}</h2>
+    <div class="sh-top"><table class="sh-info"><tr><th>Name</th><td><b>${esc(a.student)}</b></td><th>Class</th><td>${esc(a.class_name||'')}</td></tr>
+      <tr><th>Date</th><td>${esc(fmtDate(a.finished_at||a.started_at))}</td><th>Duration</th><td>${Math.floor(a.seconds/60)}m ${a.seconds%60}s</td></tr>
+      <tr><th>Points</th><td>${a.score.toLocaleString()}</td><th>Correct</th><td>${a.correct} / ${a.total}</td></tr></table>
+      <div class="sh-score"><b>${pct}%</b><span>SKOR ${a.correct} / ${a.total}</span></div></div>
+    <table class="sh-q"><thead><tr><th>#</th><th>Question</th><th>Pupil's answer</th><th>Correct answer</th><th>Mark</th>${screen?'<th class="noprint">Change</th>':''}</tr></thead><tbody>
+    ${R.questions.map((q,i)=>{ const n=mine.find(x=>x.question_id===q.id); const ok=n&&n.is_correct;
+      return `<tr class="${n?(ok?'ok':'bad'):''}"><td>${i+1}</td><td>${qCell(q.text)}</td><td><b>${n?esc(givenTxt(q,n)||'(blank)'):'<span class="muted">not answered</span>'}</b></td><td>${esc(rightTxt(q))}</td><td class="mk">${n?(ok?'✓':'✗'):'–'}</td>${screen?`<td class="noprint">${n?`<button class="sm ghost" data-mark="${n.id}" data-to="${ok?0:1}">${ok?'Mark wrong':'Mark right'}</button>`:''}</td>`:''}</tr>`; }).join('')}</tbody></table>
+    <div class="sh-sign"><span>Teacher's signature: ____________________</span><span>Parent's signature: ____________________</span></div></section>`;
+}
+function viewSheet(aid){
+  const {id, R} = S.res, a = R.attempts.find(x=>x.id===aid); if(!a) return viewResults(id);
+  $('#main').innerHTML = `<div class="row noprint"><button class="ghost sm" id="bk">← Back to results</button><span class="grow"></span><button class="acc" id="pr">Print or save as PDF</button></div>
+    <p class="small muted noprint">Handwriting is read by the computer. If a mark looks wrong, use "Mark right" or "Mark wrong" and the score updates.</p>
+    <div class="sheetwrap">${sheetHtml(a, true)}</div>`;
+  $('#bk').onclick=()=>viewResults(id,{keep:true});
+  $('#pr').onclick=()=>printHtml(sheetHtml(S.res.R.attempts.find(x=>x.id===aid)||a, false));
+  app.querySelectorAll('[data-mark]').forEach(b=>b.onclick=async()=>{ b.disabled=true; try{ await api('qb_mark_answer',{p_answer:b.dataset.mark,p_correct:b.dataset.to==='1'}); await viewResults(id,{keep:true, sheet:aid}); toast('Mark changed'); }catch(x){ b.disabled=false; toast(x.message); } });
+}
+function printHtml(html){
+  let pa=$('#printArea'); if(!pa){ pa=document.createElement('div'); pa.id='printArea'; document.body.appendChild(pa); }
+  pa.innerHTML=html; document.documentElement.classList.add('printing');
+  const done=()=>{ document.documentElement.classList.remove('printing'); pa.innerHTML=''; window.removeEventListener('afterprint',done); };
+  window.addEventListener('afterprint',done);
+  try{ window.print(); }catch(e){ done(); toast('Printing is blocked here. Open the shared link in Chrome or Safari to print.'); }
+}
+
+// --- people ---
+async function viewPeople(){
+  const isAdmin=S.user.role==='admin';
+  shell('people', `<h1 style="font-size:40px">${isAdmin?'Teachers & students':'Students'}</h1>
+    <form class="card" id="nf" style="box-shadow:none;border:2px solid var(--line);margin:16px 0"><h3 style="font-size:22px;margin-bottom:10px">Add ${isAdmin?'a person':'a student'}</h3>
+      <div class="form2"><div><label for="nn">Name shown</label><input id="nn" required placeholder="e.g. Farah"></div><div><label for="nu">Username</label><input id="nu" required autocapitalize="none" placeholder="e.g. farah2a"></div>
+      <div><label for="nc">Class</label><input id="nc" placeholder="e.g. 2A"></div><div><label for="np">PIN (4+ characters)</label><input id="np" required minlength="4"></div>
+      ${isAdmin?`<div><label for="nr">Role</label><select id="nr"><option value="student">Student</option><option value="teacher">Teacher</option><option value="admin">Admin</option></select></div>`:''}</div>
+      <p class="err" id="ne"></p><button class="pri">Add</button></form>
+    <div id="pl"><p class="muted">Loading…</p></div>`);
+  $('#nf').onsubmit=async e=>{ e.preventDefault(); $('#ne').textContent='';
+    try{ await api('qb_create_user',{p_username:$('#nu').value,p_display:$('#nn').value,p_role:isAdmin?$('#nr').value:'student',p_class:$('#nc').value,p_pin:$('#np').value}); toast('Added '+$('#nn').value); viewPeople(); }
+    catch(x){ $('#ne').textContent=x.message; } };
+  try{ const us = await api('qb_list_users');
+    $('#pl').innerHTML = `<table class="stack"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Class</th><th>Actions</th></tr></thead><tbody>${us.map(u=>`<tr data-id="${esc(u.id)}" style="${u.active?'':'opacity:.5'}">
+      <td><b>${esc(u.display_name)}</b></td><td>${esc(u.username)}</td><td>${esc(u.role)}</td><td>${esc(u.class_name||'')}</td>
+      <td><div class="row"><button class="sm" data-pin>Reset PIN</button>${isAdmin&&u.id!==S.user.id?`<button class="sm ghost" data-act2="${u.active?'off':'on'}">${u.active?'Disable':'Enable'}</button>`:''}</div>
+      <div class="row hide" data-pinrow style="margin-top:6px"><input placeholder="New PIN" style="width:130px" aria-label="New PIN"><button class="sm pri" data-pinsave>Save</button></div></td></tr>`).join('')}</tbody></table>`;
+    $('#pl').onclick=async e=>{ const tr=e.target.closest('tr[data-id]'); if(!tr) return; const id=tr.dataset.id;
+      if(e.target.closest('[data-pin]')) tr.querySelector('[data-pinrow]').classList.toggle('hide');
+      if(e.target.closest('[data-pinsave]')){ try{ await api('qb_reset_pin',{p_user:id,p_pin:tr.querySelector('[data-pinrow] input').value}); toast('PIN changed'); tr.querySelector('[data-pinrow]').classList.add('hide'); }catch(x){ toast(x.message); } }
+      const a=e.target.closest('[data-act2]'); if(a){ try{ await api('qb_set_active',{p_user:id,p_active:a.dataset.act2==='on'}); viewPeople(); }catch(x){ toast(x.message); } } };
+  }catch(x){ $('#pl').innerHTML=`<p class="err">${esc(x.message)}</p>`; }
+}
+
+window.addEventListener('hashchange',()=>{ if(!S.user) route(); });
+boot();
+}
+
+new MutationObserver(()=>{document.querySelectorAll('table.stack').forEach(t=>{const h=[...t.querySelectorAll('thead th')].map(x=>x.textContent.trim());t.querySelectorAll('tbody tr').forEach(r=>[...r.children].forEach((c,i)=>{if(!c.hasAttribute('data-l'))c.setAttribute('data-l',h[i]||'')}))})}).observe(document.documentElement,{childList:true,subtree:true});
+</script>
+</body>
+</html>
