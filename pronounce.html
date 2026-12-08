@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QuizBeat · Sebut perkataan (test)</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f6fa,#121420);--card:light-dark(#fff,#1c1f2e);--ink:light-dark(#1c1f2e,#e8eaf3);
+--mute:light-dark(#5c6275,#a3a9bd);--line:light-dark(#e2e5ee,#2d3145);--hi:#2f80ed;--ok:#1f9d55;--bad:#e5484d;--warn:#c98a00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mute);margin:0 0 18px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--mute);margin:0 0 4px}
+input[type=text],input[type=password]{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1 1 auto}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 16px;background:var(--hi);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--hi);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}
+.word{font-size:44px;font-weight:800;text-align:center;letter-spacing:.02em;margin:6px 0 14px;word-break:break-word}
+.mic{display:block;margin:6px auto 4px;width:120px;height:120px;border-radius:50%;font-size:46px;background:var(--hi);box-shadow:0 6px 18px #0003}
+.mic.rec{background:var(--bad);animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.hint{text-align:center;color:var(--mute);font-size:14px;min-height:21px}
+.verdict{font-size:30px;font-weight:800;text-align:center;margin:4px 0}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.scores{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.scores div{background:var(--bg);border-radius:10px;padding:8px;text-align:center}.scores b{display:block;font-size:22px}
+.scores span{font-size:12px;color:var(--mute)}
+.wds{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.wd{padding:4px 10px;border-radius:8px;background:var(--bg);font-weight:600}
+.ph{font-size:12px;color:var(--mute);font-weight:400}
+.small{font-size:13px;color:var(--mute)}
+.hide{display:none}
+details pre{white-space:pre-wrap;font-size:11px;max-height:260px;overflow:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Sebut perkataan <span class="small">(pronunciation test)</span></h1>
+  <p class="sub">Phase 2 prototype: listen, say the word, and Azure checks the Malay pronunciation.</p>
+
+  <div id="login" class="card hide">
+    <label for="lu">Username</label><input id="lu" type="text" autocomplete="username">
+    <label for="lp" style="margin-top:10px">PIN</label><input id="lp" type="password" autocomplete="current-password">
+    <div style="margin-top:12px"><button id="lbtn">Log in</button> <span id="lerr" class="bad small"></span></div>
+  </div>
+
+  <div id="main" class="hide">
+    <div class="card">
+      <label for="ref">Word or sentence (teacher)</label>
+      <div class="row"><input id="ref" type="text" value="buku"><button id="listen" class="ghost" title="Hear it">🔊 Dengar</button></div>
+      <div class="row small" style="margin-top:10px">
+        <span>Pass mark: <b id="pmv">60</b></span>
+        <input id="pm" type="range" min="40" max="95" step="5" value="60" style="flex:2">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="word" id="big">buku</div>
+      <button class="mic" id="mic" aria-label="Record">🎤</button>
+      <div class="hint" id="hint">Tap the mic, say the word, tap again to stop.</div>
+    </div>
+
+    <div class="card hide" id="res">
+      <div class="verdict" id="verdict"></div>
+      <div class="hint" id="heard"></div>
+      <div class="scores">
+        <div><b id="sa">–</b><span>Accuracy</span></div>
+        <div><b id="sc">–</b><span>Completeness</span></div>
+        <div><b id="sf">–</b><span>Fluency</span></div>
+      </div>
+      <div class="wds" id="wds"></div>
+      <div class="row" style="margin-top:12px"><button id="replay" class="ghost">▶ Play my recording</button></div>
+      <details style="margin-top:8px"><summary class="small">Raw result</summary><pre id="raw"></pre></details>
+    </div>
+    <p class="small" id="who"></p>
+  </div>
+</div>
+<script>
+{
+const SUPABASE_URL = "https://eeoawhvzvminyllgzggu.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVlb2F3aHZ6dm1pbnlsbGd6Z2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MDcxMDAsImV4cCI6MjExMjA4MzEwMH0.hOntSMiWVf4VJXAcj-6JqKi5-3kQQ6fhLzNyuULCMu0";
+const FN = SUPABASE_URL + "/functions/v1/pronounce";
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const H = {apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json'};
+let token = localStorage.getItem('qb_token');
+
+async function rpc(name, args){
+  const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + name, {method:'POST', headers:H, body:JSON.stringify(args)});
+  const d = await r.json().catch(()=>null);
+  if(!r.ok) throw new Error((d && d.message) || 'Server error');
+  return d;
+}
+async function start(){
+  if(token){ try{ const u = await rpc('qb_me',{p_token:token}); if(u){ show(u); return; } }catch(e){} }
+  $('#login').classList.remove('hide');
+}
+function show(u){ $('#login').classList.add('hide'); $('#main').classList.remove('hide'); $('#who').textContent = 'Logged in as ' + (u.display_name||u.username); }
+$('#lbtn').onclick = async () => {
+  $('#lerr').textContent = '';
+  try{ const r = await rpc('qb_login',{p_username:$('#lu').value, p_pin:$('#lp').value}); token = r.token; localStorage.setItem('qb_token', token); show(r.user); }
+  catch(e){ $('#lerr').textContent = e.message; }
+};
+
+// ---------- teacher text, pass mark ----------
+$('#ref').oninput = () => { $('#big').textContent = $('#ref').value.trim() || '…'; $('#res').classList.add('hide'); };
+$('#pm').oninput = () => { $('#pmv').textContent = $('#pm').value; if(last) render(last); };
+
+// ---------- listen (Azure Malay voice) ----------
+const ttsCache = {};
+$('#listen').onclick = async () => {
+  const t = $('#ref').value.trim(); if(!t) return;
+  $('#listen').disabled = true;
+  try{
+    if(!ttsCache[t]){
+      const r = await fetch(FN, {method:'POST', headers:H, body:JSON.stringify({token, action:'speak', text:t, rate:'slow'})});
+      if(!r.ok){ const d = await r.json().catch(()=>({})); throw new Error(d.error || 'Could not play'); }
+      ttsCache[t] = URL.createObjectURL(await r.blob());
+    }
+    await new Audio(ttsCache[t]).play();
+  }catch(e){ $('#hint').textContent = e.message; }
+  $('#listen').disabled = false;
+};
+
+// ---------- record → 16 kHz mono WAV ----------
+let rec = null, chunks = [], stream = null, lastWavUrl = null, last = null, stopTimer;
+$('#mic').onclick = async () => {
+  if(rec && rec.state === 'recording'){ rec.stop(); return; }
+  try{ stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, channelCount:1}}); }
+  catch(e){ $('#hint').textContent = 'Microphone blocked. Allow the mic for this page.'; return; }
+  chunks = [];
+  rec = new MediaRecorder(stream);
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  rec.onstop = onStopped;
+  rec.start();
+  $('#mic').classList.add('rec'); $('#mic').textContent = '■';
+  $('#hint').textContent = 'Listening… tap to stop';
+  $('#res').classList.add('hide');
+  clearTimeout(stopTimer); stopTimer = setTimeout(() => rec && rec.state === 'recording' && rec.stop(), 10000);
+};
+async function onStopped(){
+  clearTimeout(stopTimer);
+  stream.getTracks().forEach(t => t.stop());
+  $('#mic').classList.remove('rec'); $('#mic').textContent = '🎤';
+  $('#hint').textContent = 'Checking…'; $('#mic').disabled = true;
+  try{
+    const blob = new Blob(chunks, {type: rec.mimeType});
+    const wav = await toWav16k(await blob.arrayBuffer());
+    if(lastWavUrl) URL.revokeObjectURL(lastWavUrl);
+    lastWavUrl = URL.createObjectURL(new Blob([wav], {type:'audio/wav'}));
+    const r = await fetch(FN, {method:'POST', headers:H, body:JSON.stringify({token, action:'assess', text:$('#ref').value.trim(), audio:b64(wav)})});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || 'Server error');
+    last = d; render(d); $('#hint').textContent = 'Tap the mic to try again.';
+  }catch(e){ $('#hint').textContent = e.message; }
+  $('#mic').disabled = false;
+}
+async function toWav16k(buf){
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ac = new AC(); const src = await ac.decodeAudioData(buf); ac.close();
+  const len = Math.ceil(src.duration * 16000);
+  const off = new OfflineAudioContext(1, len, 16000);
+  const node = off.createBufferSource(); node.buffer = src; node.connect(off.destination); node.start();
+  const pcm = (await off.startRendering()).getChannelData(0);
+  const out = new DataView(new ArrayBuffer(44 + pcm.length * 2));
+  const w = (o, s) => [...s].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
+  w(0,'RIFF'); out.setUint32(4, 36 + pcm.length*2, true); w(8,'WAVE'); w(12,'fmt ');
+  out.setUint32(16,16,true); out.setUint16(20,1,true); out.setUint16(22,1,true); out.setUint32(24,16000,true);
+  out.setUint32(28,32000,true); out.setUint16(32,2,true); out.setUint16(34,16,true); w(36,'data'); out.setUint32(40, pcm.length*2, true);
+  for(let i=0;i<pcm.length;i++){ const s = Math.max(-1, Math.min(1, pcm[i])); out.setInt16(44+i*2, s<0 ? s*0x8000 : s*0x7fff, true); }
+  return new Uint8Array(out.buffer);
+}
+function b64(u8){ let s=''; for(let i=0;i<u8.length;i+=0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i+0x8000)); return btoa(s); }
+$('#replay').onclick = () => lastWavUrl && new Audio(lastWavUrl).play();
+
+// ---------- judge ----------
+// Same rule as quiz questions: one score (accuracy, lowered if words were left out) against the pass mark.
+function judge(d, pass){
+  if(d.status !== 'Success') return {ok:false, why:'Could not hear a word. Try again, a bit louder.'};
+  const sc = d.score ?? Math.min(d.accuracy, d.completeness || d.accuracy);
+  return sc >= pass ? {ok:true, why:'Score '+sc} : {ok:false, why:'Score '+sc+', pass mark '+pass};
+}
+function render(d){
+  const pass = +$('#pm').value, j = judge(d, pass);
+  $('#res').classList.remove('hide');
+  $('#verdict').innerHTML = j.ok ? '<span class="ok">✔ Betul!</span>' : '<span class="bad">✘ Cuba lagi</span>';
+  $('#heard').textContent = (d.heard ? 'Heard: "' + d.heard + '"' : '') + (j.why ? '  ·  ' + j.why : '');
+  $('#sa').textContent = d.accuracy; $('#sc').textContent = d.completeness; $('#sf').textContent = d.fluency;
+  $('#wds').innerHTML = (d.words||[]).map(w => {
+    const c = w.error === 'Omission' ? 'bad' : w.error === 'Insertion' ? 'warn' : (w.accuracy ?? 0) >= pass ? 'ok' : 'bad';
+    const ph = (w.phonemes||[]).map(p => `<span class="${(p.accuracy??0) >= pass ? 'ok' : 'bad'}">${esc(p.p)}</span>`).join(' ');
+    return `<span class="wd ${c}">${esc(w.word)} ${w.accuracy ?? ''}${w.error && w.error!=='None' ? ' · '+esc(w.error) : ''}${ph ? '<br><span class="ph">'+ph+'</span>' : ''}</span>`;
+  }).join('');
+  $('#raw').textContent = JSON.stringify(d, null, 1);
+}
+start();
+}
+</script>
+</body>
+</html>

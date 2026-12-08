@@ -127,6 +127,12 @@ background-image:radial-gradient(circle at 12% 22%,#fff 0 1.5px,transparent 2px)
 .pad-line{width:100%;height:270px;background-image:repeating-linear-gradient(transparent 0 88px,#c9cbe0 88px 90px)}
 .padhint{position:absolute;inset:0;display:grid;place-items:center;color:#b4b7cc;font-size:20px;font-weight:800;pointer-events:none;text-align:center}
 .padbar{margin-top:14px}.padbar button{min-height:54px;font-size:18px}.padbar .ghost{color:inherit;border-color:rgba(255,255,255,.55)}
+.say{font-family:"Baloo 2",sans-serif;font-size:clamp(40px,8vw,72px);font-weight:800;line-height:1.1;margin:10px 0 0;word-break:break-word}
+.speakbar{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:8px}
+.mic{width:132px;height:132px;border-radius:50%;font-size:54px;border:0;background:var(--acc);color:#1b1b1b;box-shadow:0 6px 0 rgba(0,0,0,.25);cursor:pointer}
+.mic.rec{background:#e5484d;color:#fff;animation:micp 1s infinite}.mic:disabled{opacity:.6}
+@keyframes micp{50%{transform:scale(1.07)}}
+.sw{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}.sw span{background:rgba(255,255,255,.2);border-radius:10px;padding:4px 12px;font-size:20px;font-weight:700}
 .wrote{margin-top:16px}.wrote img{max-width:min(340px,82vw);max-height:180px;background:#fff;border-radius:12px;border:3px solid rgba(255,255,255,.8)}.wrote p{margin:8px 0 0;font-size:20px}.ipic{font-size:1.3em}
 .datebox{min-height:54px;display:flex;align-items:center;padding:0 14px;border-radius:10px;background:var(--line);font-size:20px;font-weight:800}
 .qcard{background:#fff;color:#1c1f2e;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:8px}
@@ -191,9 +197,15 @@ const SHAPES = [
   '<svg viewBox="0 0 40 40"><rect x="6" y="6" width="28" height="28" rx="3" fill="#1b1b1b"/></svg>',
   '<svg viewBox="0 0 40 40"><path d="M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#fff"/></svg>'];
 const picHtml = (pic, cls) => /^img:/.test(pic) ? `<img class="${cls||''}" src="pics/${esc(pic.slice(4))}.webp" alt="">` : esc(pic);
-const splitPic = t => { t=String(t||'').replace(/^✍/,'').replace(/\n\[[^\]\n]*\]\s*$/,''); const m=t.match(/^([^|\n]{1,24})\|([\s\S]*)$/); return m?{pic:m[1].trim(),text:m[2].trim()}:{pic:'',text:t}; };
+const splitPic = t => { t=String(t||'').replace(/^(✍|🎤)/,'').replace(/\n\[[^\]\n]*\]\s*$/,''); const m=t.match(/^([^|\n]{1,24})\|([\s\S]*)$/); return m?{pic:m[1].trim(),text:m[2].trim()}:{pic:'',text:t}; };
 // handwriting questions: text starts with ✍, optional word bank as a last line [a b c], choices = accepted answers (first = model answer, "~words" = must contain these words)
 const isW = q => /^✍/.test(String(q&&q.text||''));
+// speaking questions: text starts with 🎤, choices = [what to say, 'pass:NN', optional 'audio:<file>' = teacher's recording]
+const isS = q => /^🎤/.test(String(q&&q.text||''));
+const sAns = q => String(((q&&q.choices)||[])[0]||'');
+const sPass = q => { const m=((q&&q.choices)||[]).map(String).map(c=>c.match(/^pass:(\d{1,3})$/)).find(Boolean); return m?Math.min(100,+m[1]):60; };
+const sAudio = q => { const c=((q&&q.choices)||[]).map(String).find(c=>/^audio:/.test(c)); return c?c.slice(6):''; };
+const sAudioUrl = f => SUPABASE_URL.replace(/\/$/,'')+'/storage/v1/object/public/speak/'+encodeURIComponent(f);
 const wBank = t => { const m=String(t||'').match(/\n\[([^\]\n]*)\]\s*$/); return m?m[1].trim().split(/\s+/).filter(Boolean):[]; };
 const wAns = q => String(((q&&q.choices)||[])[0]||'').replace(/^~/,'');
 const normA = s => String(s||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
@@ -324,6 +336,32 @@ const L = (() => {
 
 const LIVE = !!(SUPABASE_URL && SUPABASE_KEY);
 async function api(name, args={}){ if(S.token && !('p_token' in args)) args = {p_token:S.token, ...args}; return LIVE ? remote(name,args) : L.call(name,args); }
+
+// ===================== Speaking (pronunciation check through the "pronounce" Edge Function + Azure Speech) =====================
+const Speak = {
+  async call(body, raw){ if(!LIVE) throw new Error('Speaking questions need the live server');
+    const r = await fetch(SUPABASE_URL.replace(/\/$/,'')+'/functions/v1/pronounce', {method:'POST',
+      headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'}, body:JSON.stringify({token:S.token, ...body})});
+    if(raw && r.ok) return r;
+    const d = await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||d.message||'Speaking check failed'); return d; },
+  tts:{},
+  async play(q){ // teacher's own recording if there is one, otherwise the Malay voice
+    const f=sAudio(q); let url=f?sAudioUrl(f):this.tts[sAns(q)];
+    if(!url){ const r=await this.call({action:'speak', text:sAns(q), rate:'slow'}, true); url=this.tts[sAns(q)]=URL.createObjectURL(await r.blob()); }
+    if(this.cur) this.cur.pause(); this.cur=new Audio(url); await this.cur.play(); return this.cur; },
+  async start(){ // returns a recorder; stop() resolves to {blob, type}
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});
+    const rec=new MediaRecorder(stream), chunks=[]; rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+    const done=new Promise(ok=>rec.onstop=()=>{ stream.getTracks().forEach(t=>t.stop()); ok({blob:new Blob(chunks,{type:rec.mimeType}), type:rec.mimeType||'audio/webm'}); });
+    rec.start(); return {stop(){ if(rec.state==='recording') rec.stop(); return done; }, get on(){ return rec.state==='recording'; }}; },
+  async wav16k(blob){ const AC=window.AudioContext||window.webkitAudioContext, ac=new AC(); const src=await ac.decodeAudioData(await blob.arrayBuffer()); ac.close();
+    const off=new OfflineAudioContext(1, Math.max(1,Math.ceil(src.duration*16000)), 16000); const n=off.createBufferSource(); n.buffer=src; n.connect(off.destination); n.start();
+    const pcm=(await off.startRendering()).getChannelData(0), out=new DataView(new ArrayBuffer(44+pcm.length*2)), w=(o,t)=>[...t].forEach((c,i)=>out.setUint8(o+i,c.charCodeAt(0)));
+    w(0,'RIFF'); out.setUint32(4,36+pcm.length*2,true); w(8,'WAVE'); w(12,'fmt '); out.setUint32(16,16,true); out.setUint16(20,1,true); out.setUint16(22,1,true);
+    out.setUint32(24,16000,true); out.setUint32(28,32000,true); out.setUint16(32,2,true); out.setUint16(34,16,true); w(36,'data'); out.setUint32(40,pcm.length*2,true);
+    for(let i=0;i<pcm.length;i++){ const v=Math.max(-1,Math.min(1,pcm[i])); out.setInt16(44+i*2, v<0?v*0x8000:v*0x7fff, true); } return new Uint8Array(out.buffer); },
+  b64(u8){ let t=''; for(let i=0;i<u8.length;i+=0x8000) t+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return btoa(t); }
+};
 
 // ===================== Sound & music (all generated here, nothing copied) =====================
 const Snd = {
@@ -492,6 +530,7 @@ function startClock(){ const P=S.play; clearInterval(S.quizI); if(!P.quiz_minute
 function showQ(){
   const P=S.play, q=P.questions[P.idx], lim=q.time_limit*1000;
   if(isW(q)) return showW();
+  if(isS(q)) return showS();
   app.innerHTML = `<div class="stage"><div class="wrap">
     <div class="hud"><span class="pill">${(P.offset||0)+P.idx+1} / ${P.total||P.questions.length}</span><span class="pill" id="sec">${q.time_limit}s</span>
       <span class="pill">${P.score.toLocaleString()} pts</span>${muteBtn()}</div>
@@ -565,18 +604,52 @@ function showW(){
     $('#ptk').onclick=go; ti.onkeydown=e=>{ if(e.key==='Enter') go(); }; };
   $('#pk').onclick=()=>submit(false);
 }
+function showS(){
+  const P=S.play, q=P.questions[P.idx], lim=q.time_limit*1000, p=splitPic(q.text), say=sAns(q);
+  app.innerHTML = `<div class="stage"><div class="wrap">
+    <div class="hud"><span class="pill">${(P.offset||0)+P.idx+1} / ${P.total||P.questions.length}</span><span class="pill" id="sec">${q.time_limit}s</span>
+      <span class="pill">${P.score.toLocaleString()} pts</span>${muteBtn()}</div>
+    ${clockHtml()}<div class="qtext pop">${p.pic?`<div class="pic">${picHtml(p.pic,"pimg")}</div>`:''}${p.text?`<div class="qt">${esc(p.text)}</div>`:''}<div class="say">${esc(say)}</div>
+      ${q.points===2000?'<div class="small" style="color:var(--c3)">Double points!</div>':''}</div>
+    <div class="timer" id="tm"><i></i></div>
+    <div class="speakbar"><button class="ghost" id="sl" style="color:inherit;border-color:rgba(255,255,255,.5)">🔊 Dengar · Listen</button>
+      <button class="mic" id="mic" aria-label="Record your answer">🎤</button><p id="sh" style="margin:0;font-size:20px">Tap 🎤 and say it · Tekan dan sebut</p></div>
+  </div></div>`;
+  const t0=performance.now(), bar=$('#tm i'), sec=$('#sec'); let done=false, lastS=-1, rec=null, stopT;
+  const tick=()=>{ if(done) return; const el=performance.now()-t0, left=Math.max(0,lim-el), s=Math.ceil(left/1000);
+    bar.style.transform=`scaleX(${left/lim})`; if(s!==lastS){ sec.textContent=s+'s'; lastS=s; if(s<=5) $('#tm').classList.add('low'); }
+    if(left<=0) return submit(true); S.raf=requestAnimationFrame(tick); };
+  S.raf=requestAnimationFrame(tick);
+  $('#sl').onclick=async()=>{ if(rec&&rec.on) return; $('#sl').disabled=true; try{ const a=await Speak.play(q); a.onended=()=>{ $('#sl')&&($('#sl').disabled=false); }; }catch(x){ toast(x.message); $('#sl').disabled=false; } };
+  const send=async(audio, ms)=>{ let r;
+    try{ r=await Speak.call({action:'answer', attempt:P.attempt_id, question:q.id, audio, time_ms:ms}); }
+    catch(x){ toast(x.message); r={correct:false,points:0,streak:0,score:P.score,correct_choice:null,written:null}; }
+    P.score=r.score; P.streak=r.streak; P.log.push({q, pick:r.correct?0:null, ...r}); Snd.sfx(r.correct?'right':'wrong'); feedback(r, audio?0:null); };
+  const submit=async timeout=>{ if(done) return; done=true; cancelAnimationFrame(S.raf); clearTimeout(stopT); const ms=Math.round(performance.now()-t0);
+    $('#mic').disabled=true; $('#sl').disabled=true; $('#mic').classList.remove('rec'); $('#mic').textContent='⏳'; $('#sh').textContent='Checking… · Sedang semak…';
+    let audio='';
+    if(rec){ try{ const got=await rec.stop(); audio=Speak.b64(await Speak.wav16k(got.blob)); }catch(x){ toast('Could not use the recording'); } }
+    send(audio, ms); };
+  $('#mic').onclick=async()=>{ if(done) return;
+    if(rec&&rec.on) return submit(false);
+    if(Speak.cur) Speak.cur.pause();
+    try{ rec=await Speak.start(); }catch(x){ $('#sh').textContent='Microphone is blocked. Allow the microphone for this page.'; return; }
+    $('#mic').classList.add('rec'); $('#mic').textContent='■'; $('#sh').textContent='Listening… tap ■ when done · Tekan ■ bila habis';
+    stopT=setTimeout(()=>submit(false), 10000); };
+}
 function feedback(r, c){
   const P=S.play, last=P.idx===P.questions.length-1, q=P.questions[P.idx];
   const head = r.correct ? 'Correct!' : (c==null ? 'Time\'s up!' : 'Not quite');
   app.innerHTML = `<div class="stage" style="background:${r.correct?'radial-gradient(circle at 50% 30%,#2fb56c,#16733f)':'radial-gradient(circle at 50% 30%,#e86a6d,#a8282c)'}"><div class="wrap feedback" style="max-width:560px">${clockHtml()}
     <div class="disp pop">${head}</div>
     ${r.correct?`<p class="big pop" style="margin:16px 0 0">+${r.points.toLocaleString()}</p>${r.bonus?`<p class="pill" style="display:inline-block">Streak ${r.streak}: +${r.bonus} bonus</p>`:''}`
-      : (r.correct_choice!=null?`<p style="font-size:22px;margin:18px 0 0">The answer was <b>${esc(isW(q)?wAns(q):q.choices[r.correct_choice])}</b></p>`:'<p style="font-size:20px">Keep going, you can do it.</p>')}
+      : (r.correct_choice!=null?`<p style="font-size:22px;margin:18px 0 0">${isS(q)?'Say':'The answer was'} <b>${esc(isS(q)?sAns(q):isW(q)?wAns(q):q.choices[r.correct_choice])}</b></p>`:'<p style="font-size:20px">Keep going, you can do it.</p>')}
+    ${isS(q)&&c!=null?`<div class="wrote"><p>Pronunciation score: <b>${r.speak_score??0}</b> / 100 <span style="opacity:.8">(pass ${r.pass??sPass(q)})</span></p>${r.detail&&r.detail.words&&r.detail.words.length>1?`<div class="sw">${r.detail.words.map(w=>`<span style="${(w.accuracy??0)>=(r.pass??sPass(q))&&w.error!=='Omission'?'':'text-decoration:underline wavy'}">${esc(w.word)} ${w.accuracy??0}</span>`).join('')}</div>`:''}${r.correct?'':'<p style="font-size:18px">Listen again and practise: 🔊 then say it slowly.</p>'}</div>`:''}
     ${isW(q)&&(r.img||r.written)?`<div class="wrote">${r.img?`<img src="${r.img}" alt="Your handwriting">`:''}<p>QuizBeat read: <b>${esc(r.written||'nothing')}</b></p></div>`:''}
     <p style="font-size:20px;margin-top:22px">Total: <b>${P.score.toLocaleString()}</b> points</p>
     <button class="acc" id="nx" style="margin-top:16px;min-width:200px">${last?'See my result':'Next question'}</button></div></div>`;
   const go=()=>{ clearTimeout(S.autoT); if(last) finish(); else { P.idx++; showQ(); } };
-  $('#nx').onclick=go; $('#nx').focus(); S.autoT=setTimeout(go, isW(q)?8000:6000);
+  $('#nx').onclick=go; $('#nx').focus(); S.autoT=setTimeout(go, isW(q)||isS(q)?8000:6000);
 }
 async function finish(){
   const P=S.play; if(P.finishing) return; P.finishing=true; clearInterval(S.quizI); clearTimeout(S.autoT); let r; try{ r = await api('qb_finish_attempt',{p_attempt:P.attempt_id}); }catch(x){ r={score:P.score,correct:P.log.filter(l=>l.correct).length,total:P.questions.length,rank:null,players:null}; }
@@ -589,8 +662,8 @@ async function finish(){
     <div class="row" style="justify-content:center"><button class="acc" id="hm">Back to quizzes</button>${S.guest?'<button class="ghost" id="nextS" style="color:inherit;border-color:rgba(255,255,255,.5)">Next student · Murid seterusnya</button>':''}</div>
     <div class="card" style="text-align:left;margin-top:24px"><h3 style="font-size:26px;margin-bottom:10px">Your answers</h3>
     ${P.log.map((l,i)=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><b>${i+1}. ${qLabel(l.q.text)}</b><br>
-      <span style="color:${l.correct?'var(--ok)':'var(--bad)'};font-weight:800">${l.correct?'Correct':'Wrong'}</span> · ${isW(l.q)?'You wrote: '+(l.written?esc(l.written):'no answer'):'You picked: '+(l.pick==null?'no answer':esc(l.q.choices[l.pick]))}
-      ${!l.correct&&l.correct_choice!=null?' · Answer: <b>'+esc(isW(l.q)?wAns(l.q):l.q.choices[l.correct_choice])+'</b>':''} · +${l.points}</div>`).join('')}</div>
+      <span style="color:${l.correct?'var(--ok)':'var(--bad)'};font-weight:800">${l.correct?'Correct':'Wrong'}</span> · ${isS(l.q)?'You said it: '+(l.speak_score!=null?'score '+l.speak_score:'no answer'):isW(l.q)?'You wrote: '+(l.written?esc(l.written):'no answer'):'You picked: '+(l.pick==null?'no answer':esc(l.q.choices[l.pick]))}
+      ${!l.correct&&l.correct_choice!=null&&!isS(l.q)?' · Answer: <b>'+esc(isW(l.q)?wAns(l.q):l.q.choices[l.correct_choice])+'</b>':''} · +${l.points}</div>`).join('')}</div>
   </div></div>`;
   $('#hm').onclick=()=>{ S.play=null; route(S.user.role==='student'?'home':'play'); };
   if($('#nextS')) $('#nextS').onclick=()=>{ S.play=null; logout(); };
@@ -665,7 +738,8 @@ function renderEditor(scanOpen){
   $('#scanT').onclick=()=>{ $('#scanBody').classList.toggle('hide'); $('#scanT').textContent=$('#scanBody').classList.contains('hide')?'Open':'Hide'; };
   $('#pv').onclick=()=>route('play');
   const save = async()=>{ bindHead(); const flagged=E.questions.filter(q=>q.flag).length;
-    try{ const id = await api('qb_save_quiz',{p_quiz:{...E, questions:E.questions.map(q=>{ const ch=q.choices.map(c=>String(c||'').trim()).filter(Boolean); if(isW(q)&&ch.length===1) ch.push(ch[0]); const corr=isW(q)?(ch.length?0:-1):ch.indexOf(q.choices[q.correct]?.trim()); return {id:q.id, text:q.text, choices:ch, correct:corr<0?99:corr, time_limit:q.time_limit, points:q.points}; })}});
+    try{ const id = await api('qb_save_quiz',{p_quiz:{...E, questions:E.questions.map(q=>{ if(isS(q)){ if(!sAns(q).trim()) throw new Error('A speaking question has no word to say'); return {id:q.id, text:q.text, choices:[sAns(q).trim(), 'pass:'+sPass(q)].concat(sAudio(q)?['audio:'+sAudio(q)]:[]), correct:0, time_limit:q.time_limit, points:q.points}; }
+      const ch=q.choices.map(c=>String(c||'').trim()).filter(Boolean); if(isW(q)&&ch.length===1) ch.push(ch[0]); const corr=isW(q)?(ch.length?0:-1):ch.indexOf(q.choices[q.correct]?.trim()); return {id:q.id, text:q.text, choices:ch, correct:corr<0?99:corr, time_limit:q.time_limit, points:q.points}; })}});
       await api('qb_set_quiz_timer',{p_quiz:id,p_minutes:+E.quiz_minutes||0}); try{ await api('qb_set_quiz_tries',{p_quiz:id,p_unlimited:!!E.unlimited_tries}); }catch(x){} const fl=E.questions.map(q=>q.flag?{flag:true,unsure:q.unsure}:null); S.edit = await api('qb_get_quiz',{p_quiz:id}); S.edit.questions.forEach((q,i)=>fl[i]&&Object.assign(q,fl[i])); renderEditor(); toast(flagged?`Saved. ${flagged} scanned question(s) still marked yellow: please check them.`:'Saved'); }
     catch(x){ toast(x.message); } };
   $('#sv').onclick=save; $('#sv2').onclick=save;
@@ -676,9 +750,21 @@ function renderEditor(scanOpen){
     if(t.dataset.f==='correct') q.correct=+t.value;
     if(t.dataset.f==='wtext') q.text=wCompose(t.value, wParts(q).bank); if(t.dataset.f==='bank') q.text=wCompose(wParts(q).text, t.value);
     if(t.dataset.f==='wans'){ q.choices[0]=t.value; q.correct=0; }
+    if(t.dataset.f==='stext') q.text='🎤'+t.value; if(t.dataset.f==='ssay'){ q.choices[0]=t.value; q.correct=0; }
+    if(t.dataset.f==='spass') q.choices=[sAns(q),'pass:'+t.value].concat(sAudio(q)?['audio:'+sAudio(q)]:[]);
     if(t.dataset.f==='walt'){ q.choices=[q.choices[0]||'', ...t.value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,3)]; while(q.choices.length<4) q.choices.push(''); }
-    if(t.dataset.f==='kind'){ bindHead(); if(t.value==='w'&&!isW(q)){ const a=q.choices[q.correct]||''; q.text=wCompose(q.text,''); q.choices=[a,'','','']; q.correct=0; q.time_limit=Math.max(q.time_limit,60); }
-      else if(t.value==='c'&&isW(q)){ q.text=wParts(q).text; q.choices=[wAns(q),'','','']; q.correct=0; } renderEditor(); } });
+    if(t.dataset.f==='kind'){ bindHead(); const plain=isS(q)?String(q.text).replace(/^🎤/,''):isW(q)?wParts(q).text:q.text, ans=isS(q)?sAns(q):isW(q)?wAns(q):(q.choices[q.correct]||'');
+      if(t.value==='w'&&!isW(q)){ q.text=wCompose(plain,''); q.choices=[ans,'','','']; q.correct=0; q.time_limit=Math.max(q.time_limit,60); }
+      else if(t.value==='s'&&!isS(q)){ q.text='🎤'+plain; q.choices=[ans,'pass:60']; q.correct=0; q.time_limit=Math.max(q.time_limit,30); }
+      else if(t.value==='c'&&(isW(q)||isS(q))){ q.text=plain; q.choices=[ans,'','','']; q.correct=0; } renderEditor(); } });
+  qs.addEventListener('click', async e=>{ const b=e.target.closest('button[data-sop]'); if(!b) return; const i=+b.closest('[data-i]').dataset.i, q=E.questions[i], op=b.dataset.sop;
+    const keep=f=>{ q.choices=[sAns(q),'pass:'+sPass(q)].concat(f?['audio:'+f]:[]); };
+    if(op==='hear'){ if(!sAns(q).trim()) return toast('Type the word first'); try{ await Speak.play(q); }catch(x){ toast(x.message); } }
+    if(op==='del'){ keep(''); bindHead(); renderEditor(); toast('Recording removed. Pupils will hear the Malay voice. Save the quiz to keep this.'); }
+    if(op==='rec'){ if(S.trec){ b.disabled=true; b.textContent='Saving…'; const r=S.trec; S.trec=null;
+        try{ const got=await r.stop(); const up=await Speak.call({action:'upload', audio:Speak.b64(new Uint8Array(await got.blob.arrayBuffer())), type:got.type}); keep(up.file); bindHead(); renderEditor(); toast('Recording added. Save the quiz to keep it.'); }
+        catch(x){ toast(x.message); b.disabled=false; b.textContent='● Record my voice'; } return; }
+      try{ S.trec=await Speak.start(); b.textContent='■ Stop recording'; b.classList.add('danger'); setTimeout(()=>{ if(S.trec&&b.isConnected) b.click(); }, 10000); }catch(x){ toast('Microphone is blocked. Allow the microphone for this page.'); } } });
   qs.addEventListener('click', e=>{ const b=e.target.closest('button[data-op]'); if(!b) return; bindHead(); const i=+b.closest('[data-i]').dataset.i, Q=E.questions;
     if(b.dataset.op==='del') Q.splice(i,1); if(b.dataset.op==='up'&&i>0) [Q[i-1],Q[i]]=[Q[i],Q[i-1]]; if(b.dataset.op==='down'&&i<Q.length-1) [Q[i+1],Q[i]]=[Q[i],Q[i+1]];
     if(b.dataset.op==='ok') delete Q[i].flag; if(b.dataset.op==='dup') Q.splice(i+1,0,{...Q[i],id:undefined,choices:[...Q[i].choices]}); renderEditor(); });
@@ -695,18 +781,24 @@ const wParts = q => { const t=String(q.text||'').replace(/^✍/,''); const b=wBa
 const wCompose = (text, bank) => '✍'+String(text||'')+(String(bank||'').trim()?'\n['+String(bank).trim().split(/[\s,]+/).filter(Boolean).join(' ')+']':'');
 function qEditor(q,i){
   const W=isW(q), wp=W?wParts(q):null, alts=W?[...new Set(q.choices.slice(1).map(c=>String(c||'').trim()).filter(c=>c&&c!==String(q.choices[0]||'').trim()))]:[];
-  const typeSel = `<label style="margin:0" for="ty${i}">Type</label><select id="ty${i}" data-f="kind" style="width:auto"><option value="w" ${W?'selected':''}>Handwriting</option><option value="c" ${W?'':'selected'}>Multiple choice</option></select>`;
+  const Sp=isS(q);
+  const typeSel = `<label style="margin:0" for="ty${i}">Type</label><select id="ty${i}" data-f="kind" style="width:auto"><option value="w" ${W?'selected':''}>Handwriting</option><option value="s" ${Sp?'selected':''}>Speaking 🎤</option><option value="c" ${W||Sp?'':'selected'}>Multiple choice</option></select>`;
+  const spEd = Sp?`<textarea data-f="stext" rows="2" style="min-height:60px" placeholder="Instruction (optional). Tip: start with an emoji and | for a big picture, e.g. 📕|Sebut perkataan ini.">${esc(String(q.text).replace(/^🎤/,''))}</textarea>
+    <div class="form2"><div><label>Pupil says</label><input data-f="ssay" value="${esc(sAns(q))}" placeholder="e.g. buku  or  Ini buku saya."></div>
+      <div><label>Pass mark (pronunciation score)</label><select data-f="spass">${[40,50,60,70,80,90].map(v=>`<option value="${v}" ${sPass(q)===v?'selected':''}>${v} / 100${v===60?' (normal)':v<60?' (easy)':' (strict)'}</option>`).join('')}</select></div>
+      <div style="grid-column:1/-1"><label>Model voice pupils hear</label><div class="row"><button class="sm" data-sop="hear">🔊 Play</button><button class="sm" data-sop="rec">● Record my voice</button>${sAudio(q)?'<button class="sm ghost" data-sop="del">Use Malay voice instead</button><span class="small muted">Using your recording</span>':'<span class="small muted">Using the Malay computer voice</span>'}</div></div></div>
+    <p class="small muted" style="margin:0">Pupils tap 🔊 to listen, then 🎤 to say it. Azure Speech scores the pronunciation from 0 to 100.</p>`:'';
   return `<div class="qedit ${q.flag?'flag':''}" data-i="${i}">
     <div class="row"><b class="grow">Question ${i+1}</b>${q.flag?`<span class="badge" style="background:var(--acc);color:#1b1b1b">${q.unsure?'Scanned: answer not sure, please pick':'Scanned: please check'}</span><button class="sm" data-op="ok">Looks right</button>`:''}
       <button class="sm ghost" data-op="up" aria-label="Move up">↑</button><button class="sm ghost" data-op="down" aria-label="Move down">↓</button><button class="sm ghost" data-op="dup">Copy</button><button class="sm danger" data-op="del">Remove</button></div>
     <div class="row small">${typeSel}</div>
-    ${W?`<textarea data-f="wtext" rows="2" style="min-height:60px" placeholder="Question. Tip: start with an emoji and | for a big picture, e.g. 🍎|Tulis perkataan berdasarkan gambar.">${esc(wp.text)}</textarea>
+    ${Sp?spEd:W?`<textarea data-f="wtext" rows="2" style="min-height:60px" placeholder="Question. Tip: start with an emoji and | for a big picture, e.g. 🍎|Tulis perkataan berdasarkan gambar.">${esc(wp.text)}</textarea>
     <div class="form2"><div><label>Correct answer</label><input data-f="wans" value="${esc(String(q.choices[0]||'').replace(/^~/,''))}" placeholder="e.g. epal"></div>
       <div><label>Also accept (optional, comma between)</label><input data-f="walt" value="${esc(alts.join(', '))}" placeholder="e.g. ~bunga  (~ means: contains these words)"></div>
       <div style="grid-column:1/-1"><label>Word box shown to pupils (optional)</label><input data-f="bank" value="${esc(wp.bank)}" placeholder="e.g. pintu cincin cawan beg"></div></div>
     <p class="small muted" style="margin:0">Pupils write the answer by hand. Capital letters and full stops are ignored when checking.</p>`:`<textarea data-f="text" rows="2" style="min-height:60px" placeholder="Type the question. Tip: start with an emoji and | for a big picture, e.g. 🍎|Pilih perkataan yang betul.">${esc(q.text)}</textarea>
     <div class="choices">${[0,1,2,3].map(k=>`<div class="choice c${k}b"><input type="radio" name="cr${i}" value="${k}" data-f="correct" ${q.correct===k?'checked':''} aria-label="Mark choice ${k+1} correct"><input data-f="choice" data-k="${k}" value="${esc(q.choices[k]||'')}" placeholder="Choice ${k+1}${k>1?' (optional)':''}"></div>`).join('')}</div>`}
-    <div class="row small">${W?'':'<span class="muted">Tick the circle next to the right answer.</span>'}<span class="grow"></span>
+    <div class="row small">${W||Sp?'':'<span class="muted">Tick the circle next to the right answer.</span>'}<span class="grow"></span>
       <label style="margin:0" for="tl${i}">Time</label><select id="tl${i}" data-f="time" style="width:auto">${[5,10,15,20,30,45,60,90,120].map(s=>`<option value="${s}" ${q.time_limit===s?'selected':''}>${s} s</option>`).join('')}</select>
       <label style="margin:0" for="pt${i}">Points</label><select id="pt${i}" data-f="points" style="width:auto"><option value="1000" ${q.points===1000?'selected':''}>Standard</option><option value="2000" ${q.points===2000?'selected':''}>Double</option><option value="0" ${q.points===0?'selected':''}>No points</option></select></div></div>`;
 }
@@ -752,8 +844,8 @@ function parseQuiz(raw){
 const qShort = t => { const p=splitPic(t); let x=p.text; if(x.includes('\n\n')) x=x.split('\n\n').pop(); return (p.pic&&!/^img:/.test(p.pic)?p.pic+'  ':'')+x.replace(/\n+/g,' · '); };
 const qCell = t => { const p=splitPic(t); return (/^img:/.test(p.pic)?picHtml(p.pic,'pimg xs')+' ':'')+esc(qShort(t)); };
 const fmtDate = d => d ? new Date(d).toLocaleString([], {day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'}) : '';
-const givenTxt = (q,n) => !n ? '' : (isW(q) ? (n.written||'') : (n.choice!=null ? (q.choices[n.choice]??'') : ''));
-const rightTxt = q => isW(q) ? wAns(q) : (q.choices[q.correct]??'');
+const givenTxt = (q,n) => !n ? '' : isS(q) ? (n.speak_score!=null ? `🎤 score ${n.speak_score}`+(n.written&&normA(n.written)!==normA(sAns(q))?` (heard "${n.written}")`:'') : '') : (isW(q) ? (n.written||'') : (n.choice!=null ? (q.choices[n.choice]??'') : ''));
+const rightTxt = q => isS(q) ? `Say "${sAns(q)}" (pass ${sPass(q)})` : isW(q) ? wAns(q) : (q.choices[q.correct]??'');
 async function viewResults(id, opt={}){
   if(!opt.keep) shell('quizzes', '<p class="muted">Loading results…</p>');
   let R, A; try{ [R, A] = await Promise.all([api('qb_quiz_results',{p_quiz:id}), api('qb_quiz_answers',{p_quiz:id}).catch(()=>[])]); }catch(x){ $('#main').innerHTML=`<p class="err">${esc(x.message)}</p>`; return; }
@@ -812,7 +904,7 @@ function sheetHtml(a, screen){
 function viewSheet(aid){
   const {id, R} = S.res, a = R.attempts.find(x=>x.id===aid); if(!a) return viewResults(id);
   $('#main').innerHTML = `<div class="row noprint"><button class="ghost sm" id="bk">← Back to results</button><span class="grow"></span><button class="acc" id="pr">Print or save as PDF</button></div>
-    <p class="small muted noprint">Handwriting is read by the computer. If a mark looks wrong, use "Mark right" or "Mark wrong" and the score updates.</p>
+    <p class="small muted noprint">Handwriting and speaking are checked by the computer. If a mark looks wrong, use "Mark right" or "Mark wrong" and the score updates.</p>
     <div class="sheetwrap">${sheetHtml(a, true)}</div>`;
   $('#bk').onclick=()=>viewResults(id,{keep:true});
   $('#pr').onclick=()=>printHtml(sheetHtml(S.res.R.attempts.find(x=>x.id===aid)||a, false));
