@@ -16,6 +16,7 @@
 //   assess  {text, audio}                         -> score only (test page, nothing saved)
 //   answer  {attempt, question, audio, time_ms}   -> scores a quiz speaking question and saves the answer
 //   upload  {audio, type}                         -> teachers: saves their model recording, returns its file name
+//   playback {answer}                             -> teachers: short-lived link to a pupil's recording (kept 30 days)
 // audio = base64. For assess/answer it is a 16 kHz mono 16-bit WAV.
 
 const KEY = Deno.env.get("AZURE_SPEECH_KEY") ?? "";
@@ -26,6 +27,20 @@ const SB_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SB_ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const SB_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const BUCKET = "speak";
+const REC_BUCKET = "speak-rec"; // private: pupils' recordings, deleted after 30 days
+const storageHeaders = (type?: string) => ({ apikey: SB_SERVICE, Authorization: `Bearer ${SB_SERVICE}`, ...(type ? { "Content-Type": type } : {}) });
+
+// Delete pupils' recordings older than 30 days (runs now and then, after an answer is saved).
+async function cleanupOld() {
+  try {
+    const paths: string[] = await rpcService("qb_speak_expired", { p_limit: 100 });
+    if (paths.length) {
+      await fetch(`${SB_URL}/storage/v1/object/${REC_BUCKET}`, {
+        method: "DELETE", headers: storageHeaders("application/json"), body: JSON.stringify({ prefixes: paths }),
+      });
+    }
+  } catch (e) { console.error("cleanup", e); }
+}
 const MAX_AUDIO_BYTES = 16000 * 2 * 15 + 1024; // 15 s of 16 kHz mono 16-bit WAV
 
 const CORS = {
@@ -178,7 +193,28 @@ Deno.serve(async (req) => {
         p_token: body.token, p_attempt: body.attempt, p_question: body.question,
         p_heard: res.heard, p_score: audio ? score : null, p_time_ms: body.time_ms,
       });
+      if (audio && SB_SERVICE) {
+        try { // keep the recording for the teacher (private bucket, 30 days)
+          const path = `${body.attempt}/${body.question}.wav`;
+          const up = await fetch(`${SB_URL}/storage/v1/object/${REC_BUCKET}/${path}`, {
+            method: "POST", headers: { ...storageHeaders("audio/wav"), "x-upsert": "true" }, body: fromB64(audio),
+          });
+          if (up.ok) await rpcService("qb_set_speak_audio", { p_attempt: body.attempt, p_question: body.question, p_path: path });
+          else console.error("rec upload", up.status, await up.text());
+        } catch (e) { console.error("rec save", e); }
+        if (Math.random() < 0.1) await cleanupOld();
+      }
       return json({ ...saved, detail: res });
+    }
+
+    if (body.action === "playback") {
+      const path = await rpcService("qb_speak_audio", { p_token: body.token, p_answer: body.answer });
+      const r = await fetch(`${SB_URL}/storage/v1/object/sign/${REC_BUCKET}/${path}`, {
+        method: "POST", headers: storageHeaders("application/json"), body: JSON.stringify({ expiresIn: 600 }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.signedURL) throw new Error("Could not open the recording");
+      return json({ url: `${SB_URL}/storage/v1${d.signedURL}` });
     }
 
     const text = String(body.text ?? "").trim().slice(0, 300);
