@@ -52,8 +52,8 @@ details pre{white-space:pre-wrap;font-size:11px;max-height:260px;overflow:auto}
       <label for="ref">Word or sentence (teacher)</label>
       <div class="row"><input id="ref" type="text" value="buku"><button id="listen" class="ghost" title="Hear it">🔊 Dengar</button></div>
       <div class="row small" style="margin-top:10px">
-        <span>Pass mark: <b id="pmv">70</b></span>
-        <input id="pm" type="range" min="40" max="95" step="5" value="70" style="flex:2">
+        <span>Pass mark: <b id="pmv">60</b></span>
+        <input id="pm" type="range" min="40" max="95" step="5" value="60" style="flex:2">
       </div>
     </div>
 
@@ -177,12 +177,11 @@ function b64(u8){ let s=''; for(let i=0;i<u8.length;i+=0x8000) s += String.fromC
 $('#replay').onclick = () => lastWavUrl && new Audio(lastWavUrl).play();
 
 // ---------- judge ----------
-// Correct = overall accuracy at or above the pass mark, nothing left out, and no word below the pass mark.
+// Same rule as quiz questions: one score (accuracy, lowered if words were left out) against the pass mark.
 function judge(d, pass){
   if(d.status !== 'Success') return {ok:false, why:'Could not hear a word. Try again, a bit louder.'};
-  const bad = (d.words||[]).filter(w => w.error === 'Omission' || w.error === 'Mispronunciation' || (w.accuracy ?? 100) < pass);
-  if(d.accuracy >= pass && !bad.length) return {ok:true};
-  return {ok:false, why: bad.length ? 'Check: ' + bad.map(w=>w.word).join(', ') : 'Not clear enough yet.'};
+  const sc = d.score ?? Math.min(d.accuracy, d.completeness || d.accuracy);
+  return sc >= pass ? {ok:true, why:'Score '+sc} : {ok:false, why:'Score '+sc+', pass mark '+pass};
 }
 function render(d){
   const pass = +$('#pm').value, j = judge(d, pass);

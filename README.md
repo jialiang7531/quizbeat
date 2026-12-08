@@ -13,3 +13,9 @@ Setup once:
 1. In the Azure portal create a **Speech** resource (Free F0 tier, region Southeast Asia). Copy **Key 1** and the **Region**.
 2. In Supabase > Edge Functions > Secrets add `AZURE_SPEECH_KEY` (Key 1) and `AZURE_SPEECH_REGION` (e.g. `southeastasia`).
 3. Open `pronounce.html` from the same site as the app (it reuses the app login) or log in on the page.
+
+## Speaking questions (🎤)
+
+Teachers can choose **Speaking 🎤** as a question type. The pupil hears the word or sentence (the teacher's own recording or the Azure Malay voice), taps 🎤, and says it.
+The `pronounce` Edge Function scores it with Azure pronunciation assessment and saves the answer (`supabase/10_speaking.sql`). The score is 0-100, and the teacher sets the pass mark per question (default 60).
+Teacher recordings are stored in the public `speak` storage bucket. Pupils' recordings are not stored; only the score and what Azure heard are saved.
