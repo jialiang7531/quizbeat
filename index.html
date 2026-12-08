@@ -850,13 +850,13 @@ async function viewResults(id, opt={}){
   if(!opt.keep) shell('quizzes', '<p class="muted">Loading results…</p>');
   let R, A; try{ [R, A] = await Promise.all([api('qb_quiz_results',{p_quiz:id}), api('qb_quiz_answers',{p_quiz:id}).catch(()=>[])]); }catch(x){ $('#main').innerHTML=`<p class="err">${esc(x.message)}</p>`; return; }
   S.res = {id, R, A}; if(opt.sheet) return viewSheet(opt.sheet);
-  const done = R.attempts.filter(a=>a.finished_at), best = {}; done.forEach(a=>{ if(!best[a.username]||a.score>best[a.username].score) best[a.username]=a; });
+  const done = R.attempts.filter(a=>a.finished_at&&!a.teacher_test), best = {}; done.forEach(a=>{ if(!best[a.username]||a.score>best[a.username].score) best[a.username]=a; });
   const avgPct = done.length?Math.round(done.reduce((s,a)=>s+100*a.correct/(a.total||1),0)/done.length):null;
   const qp = R.questions.map((q,i)=>{ const an=A.filter(n=>n.question_id===q.id); const answered=A.length?an.length:q.answered, right=A.length?an.filter(n=>n.is_correct).length:q.right;
     const wrongs={}; an.filter(n=>!n.is_correct).forEach(n=>{ const t=givenTxt(q,n)||'(blank)'; wrongs[t]=(wrongs[t]||0)+1; });
     return {...q, i, answered, right, wrong:answered-right, pct:answered?Math.round(100*right/answered):null, wrongs:Object.entries(wrongs).sort((x,y)=>y[1]-x[1]).slice(0,4)}; });
   const hard = qp.filter(q=>q.pct!=null).sort((a,b)=>a.pct-b.pct)[0];
-  const csv = ['Name,Class,Date,Points,Correct,Total,Percent,Duration (min)'].concat(R.attempts.map(a=>[a.student,a.class_name||'',fmtDate(a.finished_at||a.started_at),a.score,a.correct,a.total,Math.round(100*a.correct/(a.total||1)),(a.seconds/60).toFixed(1)].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','))).join('\n');
+  const csv = ['Name,Class,Date,Points,Correct,Total,Percent,Duration (min)'].concat(R.attempts.filter(a=>!a.teacher_test).map(a=>[a.student,a.class_name||'',fmtDate(a.finished_at||a.started_at),a.score,a.correct,a.total,Math.round(100*a.correct/(a.total||1)),(a.seconds/60).toFixed(1)].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','))).join('\n');
   const order = S.qOrder||'num', rows = order==='hard' ? [...qp].sort((a,b)=>(a.pct??101)-(b.pct??101)) : qp;
   const fin = R.attempts.filter(a=>a.finished_at);
   $('#main').innerHTML = `<div class="row"><button class="ghost sm" id="bk">← All quizzes</button><span class="grow"></span><button class="sm" id="rf">Refresh</button><button class="sm" id="cp">Copy for Excel</button>${window.claude?'':'<button class="sm" id="dl">Download CSV</button>'}</div>
@@ -867,7 +867,7 @@ async function viewResults(id, opt={}){
     <div id="tabS" class="${S.resTab==='q'?'hide':''}">
     <div class="row" style="margin:18px 0 10px"><h2 class="grow" style="font-size:26px">Scores</h2>${fin.length?`<button class="sm acc" id="pall">Print all result sheets (${fin.length})</button>`:''}</div>
     ${R.attempts.length?`<table class="stack"><thead><tr><th>Name</th><th>Class</th><th>Date</th><th class="n">Points</th><th class="n">Correct</th><th class="n">Duration</th><th>Result sheet</th></tr></thead><tbody>
-      ${R.attempts.map(a=>`<tr><td><b>${esc(a.student)}</b></td><td>${esc(a.class_name||'')}</td><td>${esc(fmtDate(a.finished_at||a.started_at))}${a.finished_at?'':' <span class="muted small">(not finished)</span>'}</td><td class="n">${a.score.toLocaleString()}</td><td class="n">${a.correct} / ${a.total}</td><td class="n">${Math.floor(a.seconds/60)}m ${a.seconds%60}s</td><td><button class="sm" data-sheet="${a.id}">View / print</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">No one has played yet.</p>'}
+      ${R.attempts.map(a=>`<tr><td><b>${esc(a.student)}</b>${a.teacher_test?' <span class="badge">teacher test</span>':''}</td><td>${esc(a.class_name||'')}</td><td>${esc(fmtDate(a.finished_at||a.started_at))}${a.finished_at?'':' <span class="muted small">(not finished)</span>'}</td><td class="n">${a.score.toLocaleString()}</td><td class="n">${a.correct} / ${a.total}</td><td class="n">${Math.floor(a.seconds/60)}m ${a.seconds%60}s</td><td><button class="sm" data-sheet="${a.id}">View / print</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">No one has played yet.</p>'}
     ${R.not_started.length?`<p class="small"><b>Not played yet:</b> ${R.not_started.map(esc).join(', ')}</p>`:''}
     </div>
     <div id="tabQ" class="${S.resTab==='q'?'':'hide'}">
