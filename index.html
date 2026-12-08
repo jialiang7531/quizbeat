@@ -898,16 +898,17 @@ function sheetHtml(a, screen){
       <div class="sh-score"><b>${pct}%</b><span>SKOR ${a.correct} / ${a.total}</span></div></div>
     <table class="sh-q"><thead><tr><th>#</th><th>Question</th><th>Pupil's answer</th><th>Correct answer</th><th>Mark</th>${screen?'<th class="noprint">Change</th>':''}</tr></thead><tbody>
     ${R.questions.map((q,i)=>{ const n=mine.find(x=>x.question_id===q.id); const ok=n&&n.is_correct;
-      return `<tr class="${n?(ok?'ok':'bad'):''}"><td>${i+1}</td><td>${qCell(q.text)}</td><td><b>${n?esc(givenTxt(q,n)||'(blank)'):'<span class="muted">not answered</span>'}</b></td><td>${esc(rightTxt(q))}</td><td class="mk">${n?(ok?'✓':'✗'):'–'}</td>${screen?`<td class="noprint">${n?`<button class="sm ghost" data-mark="${n.id}" data-to="${ok?0:1}">${ok?'Mark wrong':'Mark right'}</button>`:''}</td>`:''}</tr>`; }).join('')}</tbody></table>
+      return `<tr class="${n?(ok?'ok':'bad'):''}"><td>${i+1}</td><td>${qCell(q.text)}</td><td><b>${n?esc(givenTxt(q,n)||'(blank)'):'<span class="muted">not answered</span>'}</b>${screen&&n&&n.has_audio?` <button class="sm ghost noprint" data-rec="${n.id}" aria-label="Play the pupil's recording">▶ Listen</button>`:''}</td><td>${esc(rightTxt(q))}</td><td class="mk">${n?(ok?'✓':'✗'):'–'}</td>${screen?`<td class="noprint">${n?`<button class="sm ghost" data-mark="${n.id}" data-to="${ok?0:1}">${ok?'Mark wrong':'Mark right'}</button>`:''}</td>`:''}</tr>`; }).join('')}</tbody></table>
     <div class="sh-sign"><span>Teacher's signature: ____________________</span><span>Parent's signature: ____________________</span></div></section>`;
 }
 function viewSheet(aid){
   const {id, R} = S.res, a = R.attempts.find(x=>x.id===aid); if(!a) return viewResults(id);
   $('#main').innerHTML = `<div class="row noprint"><button class="ghost sm" id="bk">← Back to results</button><span class="grow"></span><button class="acc" id="pr">Print or save as PDF</button></div>
-    <p class="small muted noprint">Handwriting and speaking are checked by the computer. If a mark looks wrong, use "Mark right" or "Mark wrong" and the score updates.</p>
+    <p class="small muted noprint">Handwriting and speaking are checked by the computer. Tap ▶ Listen to hear a pupil's recording (kept for 30 days). If a mark looks wrong, use "Mark right" or "Mark wrong" and the score updates.</p>
     <div class="sheetwrap">${sheetHtml(a, true)}</div>`;
   $('#bk').onclick=()=>viewResults(id,{keep:true});
   $('#pr').onclick=()=>printHtml(sheetHtml(S.res.R.attempts.find(x=>x.id===aid)||a, false));
+  app.querySelectorAll('[data-rec]').forEach(b=>b.onclick=async()=>{ b.disabled=true; try{ const r=await Speak.call({action:'playback', answer:b.dataset.rec}); if(Speak.cur) Speak.cur.pause(); Speak.cur=new Audio(r.url); await Speak.cur.play(); }catch(x){ toast(x.message); } b.disabled=false; });
   app.querySelectorAll('[data-mark]').forEach(b=>b.onclick=async()=>{ b.disabled=true; try{ await api('qb_mark_answer',{p_answer:b.dataset.mark,p_correct:b.dataset.to==='1'}); await viewResults(id,{keep:true, sheet:aid}); toast('Mark changed'); }catch(x){ b.disabled=false; toast(x.message); } });
 }
 function printHtml(html){

@@ -18,4 +18,4 @@ Setup once:
 
 Teachers can choose **Speaking 🎤** as a question type. The pupil hears the word or sentence (the teacher's own recording or the Azure Malay voice), taps 🎤, and says it.
 The `pronounce` Edge Function scores it with Azure pronunciation assessment and saves the answer (`supabase/10_speaking.sql`). The score is 0-100, and the teacher sets the pass mark per question (default 60).
-Teacher recordings are stored in the public `speak` storage bucket. Pupils' recordings are not stored; only the score and what Azure heard are saved.
+Teacher recordings are stored in the public `speak` storage bucket. Pupils' recordings go to the private `speak-rec` bucket; teachers play them from result sheets (▶ Listen), and they are deleted after 30 days.
